@@ -382,8 +382,9 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     public function url_stat(string $path, int $flags)
     {
         try {
+            // the flag asks for the link itself, as lstat, is_link and filetype do, and not for its target
             if (($flags & \STREAM_URL_STAT_LINK) === \STREAM_URL_STAT_LINK) {
-                $path = \readlink($this->toNewPath($path));
+                return @\lstat($this->toNewPath($path));
             }
 
             return @\stat($this->toNewPath($path));

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header
 - Fix `\Heptacom\HeptaConnect\Core\Reception\PostProcessing\MarkAsFailedPostProcessor` to log an entity whose mapping has no external ID as unmapped, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` to throw a `\RuntimeException` when the JSON file can not be read, instead of passing `false` to `json_decode` and failing with a `\TypeError`
+- Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::url_stat` to stat a link itself when asked with `STREAM_URL_STAT_LINK`, as `lstat`, `is_link` and `filetype` do, instead of following it with `readlink`, which warned for every path that is no link
 
 ### Security
 
