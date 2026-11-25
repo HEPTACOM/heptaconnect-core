@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Narrow constraint for composer dependency `symfony/lock: ^4.4 || ^5.0 || ^6.0`, as `\Symfony\Component\Lock\LockFactory` is not part of earlier versions
+
 ### Deprecated
 
 ### Removed
