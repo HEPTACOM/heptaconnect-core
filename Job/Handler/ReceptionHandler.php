@@ -9,6 +9,7 @@ use Heptacom\HeptaConnect\Core\Job\Exception\ReceptionJobHandlingException;
 use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
 use Heptacom\HeptaConnect\Core\Job\Type\Reception;
 use Heptacom\HeptaConnect\Core\Reception\Contract\ReceiveServiceInterface;
+use Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Dataset\Base\DatasetEntityCollection;
 use Heptacom\HeptaConnect\Dataset\Base\TypedDatasetEntityCollection;
@@ -27,6 +28,7 @@ use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobFailActionInterfac
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobFinishActionInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobStartActionInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Route\RouteGetActionInterface;
+use Heptacom\HeptaConnect\Storage\Base\Contract\JobKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\RouteKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\StorageKeyGeneratorContract;
 use Heptacom\HeptaConnect\Storage\Base\Enum\RouteCapability;
@@ -251,17 +253,13 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                             $this->jobFailAction->fail(new JobFailPayload(
                                 $jobKeys,
                                 new \DateTimeImmutable(),
-                                $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
+                                self::getFailMessage($exception)
                             ));
 
                             continue;
                         }
 
-                        $this->jobFinishAction->finish(new JobFinishPayload(
-                            $jobKeys,
-                            new \DateTimeImmutable(),
-                            null
-                        ));
+                        $this->concludeJobs(\array_merge([], ...\array_column($entityGroups, 'jobs')));
                     }
                 }
             }
@@ -272,5 +270,49 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                 }
             }
         }
+    }
+
+    /**
+     * Fails the jobs whose entity the reception marked as failed, one call per failure, and finishes the others.
+     *
+     * @param array<array{entity: DatasetEntityContract, jobKey: JobKeyInterface}> $jobs
+     */
+    private function concludeJobs(array $jobs): void
+    {
+        $concludedAt = new \DateTimeImmutable();
+        $finishedJobKeys = new JobKeyCollection();
+        /** @var array<int, array{throwable: \Throwable, jobKeys: JobKeyInterface[]}> $failures */
+        $failures = [];
+
+        foreach ($jobs as $job) {
+            $failure = $job['entity']->getAttachment(FailedReceptionAttachable::class);
+
+            if (!$failure instanceof FailedReceptionAttachable) {
+                $finishedJobKeys->push([$job['jobKey']]);
+
+                continue;
+            }
+
+            $throwable = $failure->getThrowable();
+            $failures[\spl_object_id($throwable)]['throwable'] = $throwable;
+            $failures[\spl_object_id($throwable)]['jobKeys'][] = $job['jobKey'];
+        }
+
+        foreach ($failures as $failure) {
+            $this->jobFailAction->fail(new JobFailPayload(
+                new JobKeyCollection($failure['jobKeys']),
+                $concludedAt,
+                self::getFailMessage($failure['throwable'])
+            ));
+        }
+
+        if (!$finishedJobKeys->isEmpty()) {
+            $this->jobFinishAction->finish(new JobFinishPayload($finishedJobKeys, $concludedAt, null));
+        }
+    }
+
+    private static function getFailMessage(\Throwable $throwable): string
+    {
+        return $throwable->getMessage() . \PHP_EOL . 'Code: ' . $throwable->getCode();
     }
 }

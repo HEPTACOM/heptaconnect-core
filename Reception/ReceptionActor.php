@@ -7,7 +7,9 @@ namespace Heptacom\HeptaConnect\Core\Reception;
 use Heptacom\HeptaConnect\Core\Component\LogMessage;
 use Heptacom\HeptaConnect\Core\Event\PostReceptionEvent;
 use Heptacom\HeptaConnect\Core\Reception\Contract\ReceptionActorInterface;
+use Heptacom\HeptaConnect\Core\Reception\PostProcessing\MarkAsFailedData;
 use Heptacom\HeptaConnect\Core\Reception\PostProcessing\SaveMappingsData;
+use Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable;
 use Heptacom\HeptaConnect\Core\Reception\Support\PrimaryKeyChangesAttachable;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Dataset\Base\TypedDatasetEntityCollection;
@@ -58,6 +60,12 @@ final class ReceptionActor implements ReceptionActorInterface
                 'stack' => $stack,
                 'exception' => $exception,
             ]);
+
+            // the stack stopped somewhere, so none of the entities counts as received
+            /** @var DatasetEntityContract $entity */
+            foreach ($entities as $entity) {
+                $entity->attach(new FailedReceptionAttachable($exception));
+            }
         } finally {
             $context->getEventDispatcher()->dispatch(new PostReceptionEvent($context));
 
@@ -66,6 +74,11 @@ final class ReceptionActor implements ReceptionActorInterface
                 $this->logger->emergency(LogMessage::RECEIVE_NO_SAVE_MAPPINGS_NOT_PROCESSED(), [
                     'entity' => $saveMapping->getEntity(),
                 ]);
+            }
+
+            /** @var MarkAsFailedData $markAsFailed */
+            foreach ($context->getPostProcessingBag()->of(MarkAsFailedData::class) as $markAsFailed) {
+                $markAsFailed->getEntity()->attach(new FailedReceptionAttachable($markAsFailed->getThrowable()));
             }
         }
     }
