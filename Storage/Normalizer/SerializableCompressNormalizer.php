@@ -22,6 +22,8 @@ final class SerializableCompressNormalizer implements NormalizerInterface
     }
 
     /**
+     * @param string|null $format
+     *
      * @return string
      */
     public function normalize($object, $format = null, array $context = [])
@@ -41,6 +43,9 @@ final class SerializableCompressNormalizer implements NormalizerInterface
         return $result;
     }
 
+    /**
+     * @param string|null $format
+     */
     public function supportsNormalization($data, $format = null)
     {
         return $this->serializableNormalizer->supportsNormalization($data, $format);

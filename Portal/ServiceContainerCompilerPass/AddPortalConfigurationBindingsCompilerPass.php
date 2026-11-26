@@ -30,17 +30,11 @@ final class AddPortalConfigurationBindingsCompilerPass implements CompilerPassIn
             return;
         }
 
+        $bindings = [];
+
         foreach ($keys as $key) {
             $container->setParameter($this->getParameterKey($key), $this->configuration->get($key));
-        }
-
-        $bindings = \array_combine(
-            \array_map([$this, 'getBindingKey'], $keys),
-            \array_map([$this, 'createBinding'], $keys)
-        );
-
-        if (!\is_array($bindings)) {
-            throw new \LogicException('array_combine should not have return false', 1637433403);
+            $bindings[$this->getBindingKey($key)] = $this->createBinding($key);
         }
 
         foreach ($container->getDefinitions() as $definition) {

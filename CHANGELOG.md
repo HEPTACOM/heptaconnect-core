@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Document the parameter `$format` of the normalizers and denormalizers in `\Heptacom\HeptaConnect\Core\Storage\Normalizer` as nullable, as the interfaces of `symfony/serializer` declare it
 - Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities, instead of failing with a `\TypeError`
 - Document only the parameter `$source` of the getters in `\Heptacom\HeptaConnect\Core\Portal\FlowComponentRegistry` as deprecated, instead of the whole methods
 - Use the class map generator of `composer/class-map-generator` in `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfigurationLoader`, when Composer ships it, as Composer 2.4 deprecated its own
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Remove exception code `1637433403` from `\Heptacom\HeptaConnect\Core\Portal\ServiceContainerCompilerPass\AddPortalConfigurationBindingsCompilerPass::process`, as it builds the bindings without `array_combine`, which can not fail there
 - Remove exception code `1647790094` from `\Heptacom\HeptaConnect\Core\Storage\RequestStorage::load`, as `\Heptacom\HeptaConnect\Core\Storage\Normalizer\Psr7RequestDenormalizer` always returns a request
 
 ### Fixed

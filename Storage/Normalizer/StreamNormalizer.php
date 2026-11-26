@@ -38,6 +38,9 @@ final class StreamNormalizer implements NormalizerInterface
         $this->logger = $logger;
     }
 
+    /**
+     * @param string|null $format
+     */
     public function supportsNormalization($data, $format = null)
     {
         return $data instanceof SerializableStream;
@@ -52,6 +55,8 @@ final class StreamNormalizer implements NormalizerInterface
     }
 
     /**
+     * @param string|null $format
+     *
      * @return string
      */
     public function normalize($object, $format = null, array $context = [])
