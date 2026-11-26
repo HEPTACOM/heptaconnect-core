@@ -10,7 +10,9 @@ use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
 interface ReceptionHandlerInterface
 {
     /**
-     * Receives the entities of the given reception jobs in the target portal nodes of their routes and marks the jobs as started, finished or failed.
+     * Receives the entities of the given reception jobs in the target portal nodes of their routes and marks the jobs it
+     * processes as started and then finished or failed. Jobs that cannot be prepared are logged and skipped, and job groups
+     * locked by another process are skipped.
      *
      * @throws ReceptionJobHandlingException
      */

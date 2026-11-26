@@ -14,7 +14,8 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 interface ExploreServiceInterface
 {
     /**
-     * Explores the given entity types, or all types the portal node has explorers for, in the portal node right away.
+     * Explores the given entity types the portal node has explorers for (other types are skipped), or every type it has
+     * explorers for when none are given, in the portal node right away.
      *
      * @psalm-param array<array-key, class-string<DatasetEntityContract>>|null $dataTypes
      *
@@ -23,7 +24,8 @@ interface ExploreServiceInterface
     public function explore(PortalNodeKeyInterface $portalNodeKey, ?array $dataTypes = null): void;
 
     /**
-     * Dispatches an exploration job for each of the given entity types, or for each type the portal node has explorers for.
+     * Dispatches an exploration job for each of the given entity types the portal node has explorers for (other types are
+     * skipped), or for every type it has explorers for when none are given.
      *
      * @psalm-param array<array-key, class-string<DatasetEntityContract>>|null $dataTypes
      *
