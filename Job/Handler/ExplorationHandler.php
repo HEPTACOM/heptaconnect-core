@@ -63,16 +63,11 @@ final class ExplorationHandler implements ExplorationHandlerInterface
         }
 
         foreach ($keys as $key => $portalNodeKey) {
-            $type = $types[$key] ?? [];
-
-            if ($type === []) {
-                continue;
-            }
-
-            $jobKeys = new JobKeyCollection($jobKeys[$key]);
+            $type = $types[$key];
+            $portalNodeJobKeys = new JobKeyCollection($jobKeys[$key]);
 
             $this->jobStartAction->start(new JobStartPayload(
-                $jobKeys,
+                $portalNodeJobKeys,
                 new \DateTimeImmutable(),
                 null
             ));
@@ -85,11 +80,11 @@ final class ExplorationHandler implements ExplorationHandlerInterface
             } catch (\Throwable $exception) {
                 $this->logger->error($exception->getMessage(), [
                     'code' => 1686752879,
-                    'jobKeys' => $jobKeys->asArray(),
+                    'jobKeys' => $portalNodeJobKeys->asArray(),
                 ]);
 
                 $this->jobFailAction->fail(new JobFailPayload(
-                    $jobKeys,
+                    $portalNodeJobKeys,
                     new \DateTimeImmutable(),
                     $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
                 ));
@@ -98,7 +93,7 @@ final class ExplorationHandler implements ExplorationHandlerInterface
             }
 
             $this->jobFinishAction->finish(new JobFinishPayload(
-                $jobKeys,
+                $portalNodeJobKeys,
                 new \DateTimeImmutable(),
                 null
             ));
