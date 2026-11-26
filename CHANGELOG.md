@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Add exception code `1795654022` in `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
+- Add exception code `1795654022` in return callable from `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
 
 ### Changed
 
@@ -21,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fix `\Heptacom\HeptaConnect\Core\Emission\EmitterCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\Exploration\ExplorerCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\Reception\ReceiverCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\StatusReporting\StatusReporterCodeOriginFinder` and `\Heptacom\HeptaConnect\Core\Web\Http\HttpHandlerCodeOriginFinder` to only create a `\Heptacom\HeptaConnect\Portal\Base\FlowComponent\CodeOrigin` with line numbers, instead of passing on `false` from reflection
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header
 - Fix `\Heptacom\HeptaConnect\Core\Reception\PostProcessing\MarkAsFailedPostProcessor` to log an entity whose mapping has no external ID as unmapped, instead of failing with a `\TypeError`
