@@ -16,6 +16,8 @@ final class AllDefinitionDefaultsCompilerPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {
+        // numeric service ids are integer keys
+        /** @var int|string $id */
         foreach ($container->getDefinitions() as $id => $definition) {
             $class = $definition->getClass() ?? (string) $id;
 

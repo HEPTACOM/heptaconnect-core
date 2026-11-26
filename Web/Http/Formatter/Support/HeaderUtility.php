@@ -44,8 +44,11 @@ final class HeaderUtility implements HeaderUtilityInterface
 
     private function sortHeaders(array $headers): array
     {
-        $normalizedKeys = \array_combine(\array_keys($headers), \array_keys($headers));
-        $normalizedKeys = \array_change_key_case($normalizedKeys, \CASE_LOWER);
+        $normalizedKeys = [];
+
+        foreach (\array_keys($headers) as $name) {
+            $normalizedKeys[\strtolower((string) $name)] = $name;
+        }
 
         \ksort($headers);
 

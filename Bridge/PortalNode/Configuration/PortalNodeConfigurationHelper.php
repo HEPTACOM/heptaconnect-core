@@ -84,7 +84,7 @@ class PortalNodeConfigurationHelper
     }
 
     /**
-     * @param \Closure(string) $lookUp
+     * @param \Closure(string): mixed $lookUp
      */
     private function resolveMapping(array $mappings, \Closure $lookUp): array
     {

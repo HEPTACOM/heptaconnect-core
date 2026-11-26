@@ -64,6 +64,9 @@ final class HttpHandleContext extends AbstractPortalNodeContext implements HttpH
         return $httpKernel->handle($request);
     }
 
+    /**
+     * @param mixed $argument
+     */
     private function createTypeError(
         int $position,
         string $name,

@@ -55,19 +55,10 @@ final class RequestStorage extends RequestStorageContract
         ));
 
         foreach ($requestResults as $requestResult) {
-            $request = $this->denormalizer->denormalize(
+            return $this->denormalizer->denormalize(
                 $requestResult->getSerializedRequest(),
                 'psr7-request'
             );
-
-            if (!$request instanceof RequestInterface) {
-                throw new \UnexpectedValueException(
-                    'Denormalizing a serialized request failed: ' . $requestResult->getSerializedRequest(),
-                    1647790094
-                );
-            }
-
-            return $request;
         }
 
         throw new \RuntimeException(\sprintf(

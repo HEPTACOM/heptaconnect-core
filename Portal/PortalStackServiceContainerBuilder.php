@@ -172,6 +172,7 @@ final class PortalStackServiceContainerBuilder implements PortalStackServiceCont
 
     /**
      * @throws LegacyDelegatingLoaderLoadException
+     * @throws \LogicException                     when setFileReferenceResolver or setHttpHandleService has not been called
      */
     public function build(
         PortalContract $portal,
@@ -227,7 +228,8 @@ final class PortalStackServiceContainerBuilder implements PortalStackServiceCont
             $this->tagDefinitionSource($newDefinitions, ReceiverContract::class, self::RECEIVER_SOURCE_TAG, $packageClass);
             $this->tagDefinitionSource($newDefinitions, StatusReporterContract::class, self::STATUS_REPORTER_SOURCE_TAG, $packageClass);
             $this->tagDefinitionSource($newDefinitions, HttpHandlerContract::class, self::WEB_HTTP_HANDLER_SOURCE_TAG, $packageClass);
-            $flowBuilderFiles[$packageClass] = \glob($flowComponentsPath . \DIRECTORY_SEPARATOR . '*.php') ?: [];
+            $flowBuilderFile = \glob($flowComponentsPath . \DIRECTORY_SEPARATOR . '*.php');
+            $flowBuilderFiles[$packageClass] = \is_array($flowBuilderFile) ? $flowBuilderFile : [];
         }
 
         foreach ($containerBuilder->getDefinitions() as $definition) {
@@ -275,7 +277,7 @@ final class PortalStackServiceContainerBuilder implements PortalStackServiceCont
             PublisherInterface::class => $this->publisher,
             HttpHandlerUrlProviderInterface::class => $this->httpHandlerUrlProviderFactory->factory($portalNodeKey),
             FileReferenceFactoryContract::class => $fileReferenceFactory,
-            FileReferenceResolverContract::class => $this->fileReferenceResolver,
+            FileReferenceResolverContract::class => $this->getFileReferenceResolver(),
             HeptaConnectFilesystemInterface::class => $this->filesystemFactory2->create($portalNodeKey),
             Psr7MessageCurlShellFormatterContract::class => $this->psr7MessageCurlShellFormatter,
             Psr7MessageRawHttpFormatterContract::class => $this->psr7MessageRawHttpFormatter,
@@ -284,7 +286,7 @@ final class PortalStackServiceContainerBuilder implements PortalStackServiceCont
             Psr18ClientRegistry::class => $this->psr18ClientRegistry,
             HttpKernelInterface::class => new HttpKernel(
                 $portalNodeKey,
-                $this->httpHandleService,
+                $this->getHttpHandleService(),
                 $this->psr17FactoryRegistry->getStreamFactory(),
                 $this->psr17FactoryRegistry->getUploadedFileFactory()
             ),
@@ -467,5 +469,23 @@ final class PortalStackServiceContainerBuilder implements PortalStackServiceCont
                 ->setClass(\get_class($service));
             $containerBuilder->setDefinition($definitionId, $definition);
         }
+    }
+
+    private function getFileReferenceResolver(): FileReferenceResolverContract
+    {
+        if ($this->fileReferenceResolver === null) {
+            throw new \LogicException('The file reference resolver has to be set with setFileReferenceResolver', 1795670232);
+        }
+
+        return $this->fileReferenceResolver;
+    }
+
+    private function getHttpHandleService(): HttpHandleServiceInterface
+    {
+        if ($this->httpHandleService === null) {
+            throw new \LogicException('The HTTP handle service has to be set with setHttpHandleService', 1795670233);
+        }
+
+        return $this->httpHandleService;
     }
 }

@@ -11,7 +11,6 @@ use Heptacom\HeptaConnect\Portal\Base\Serialization\Contract\SerializableStream;
 use Heptacom\HeptaConnect\Portal\Base\Serialization\Exception\InvalidArgumentException;
 use League\Flysystem\FilesystemInterface;
 use Psr\Log\LoggerInterface;
-use Ramsey\Uuid\Type\Hexadecimal;
 use Ramsey\Uuid\Uuid;
 
 final class StreamNormalizer implements NormalizerInterface
@@ -63,12 +62,8 @@ final class StreamNormalizer implements NormalizerInterface
 
         $mediaId = $context['mediaId'] ?? null;
         $filenameUuid = $mediaId === null ? Uuid::uuid4() : Uuid::uuid5(self::NS_FILENAME, $mediaId);
-        /** @var string|Hexadecimal $filename */
-        $filename = $filenameUuid->getHex();
-
-        if (\class_exists(Hexadecimal::class) && $filename instanceof Hexadecimal) {
-            $filename = $filename->toString();
-        }
+        // the hex form, as getHex() returns it as string in ramsey/uuid 3 and as Hexadecimal in ramsey/uuid 4
+        $filename = \str_replace('-', '', $filenameUuid->toString());
 
         $stream = $object->copy()->detach();
 

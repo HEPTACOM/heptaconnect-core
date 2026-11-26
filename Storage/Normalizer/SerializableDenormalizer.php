@@ -31,7 +31,7 @@ final class SerializableDenormalizer implements DenormalizerInterface
 
             $result = \unserialize($data);
         } catch (\Throwable $exception) {
-            return null;
+            $result = null;
         } finally {
             if (\is_string($unserialize_callback_func)) {
                 \ini_set('unserialize_callback_func', $unserialize_callback_func);

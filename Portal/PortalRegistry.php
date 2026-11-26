@@ -55,11 +55,10 @@ final class PortalRegistry implements PortalRegistryInterface
         $cacheKey = $this->storageKeyGenerator->serialize($portalNodeKey->withoutAlias());
 
         if (!isset($this->cache['portals'][$cacheKey])) {
-            if (!\is_a($portalClass, PortalContract::class, true)) {
+            if ($portalClass === null || !\is_a($portalClass, PortalContract::class, true)) {
                 throw new InvalidPortalNodeKeyException($portalNodeKey);
             }
 
-            /* @phpstan-ignore-next-line $portalClass is class-string<\Heptacom\HeptaConnect\Portal\Base\Portal\Contract\PortalContract> */
             $this->cache['portals'][$cacheKey] = $this->portalFactory->instantiatePortal($portalClass);
         }
 
@@ -72,6 +71,10 @@ final class PortalRegistry implements PortalRegistryInterface
         $cacheKey = $this->storageKeyGenerator->serialize($portalNodeKey->withoutAlias());
 
         if (!isset($this->cache['portalExtensions'][$cacheKey])) {
+            if ($portalClass === null) {
+                throw new InvalidPortalNodeKeyException($portalNodeKey);
+            }
+
             $extensions = $this->portalLoader->getPortalExtensions()->bySupport($portalClass);
 
             if (!$extensions->isEmpty() && !$portalNodeKey instanceof PreviewPortalNodeKey) {
@@ -86,6 +89,9 @@ final class PortalRegistry implements PortalRegistryInterface
         return $this->cache['portalExtensions'][$cacheKey];
     }
 
+    /**
+     * @return class-string<PortalContract>|null
+     */
     private function getPortalNodeClassCached(PortalNodeKeyInterface $portalNodeKey): ?string
     {
         $cacheKey = \md5($this->storageKeyGenerator->serialize($portalNodeKey->withoutAlias()));

@@ -36,7 +36,7 @@ interface StreamWrapperInterface
     /**
      * Read entry from directory handle
      *
-     * @returns string|false
+     * @return string|false
      */
     public function dir_readdir();
 
@@ -63,7 +63,7 @@ interface StreamWrapperInterface
     /**
      * Retrieve the underlaying resource
      *
-     * @return resource
+     * @return resource|false
      */
     public function stream_cast(int $cast_as);
 
@@ -89,6 +89,8 @@ interface StreamWrapperInterface
 
     /**
      * Change stream metadata
+     *
+     * @param mixed $value
      */
     public function stream_metadata(string $path, int $option, $value): bool;
 

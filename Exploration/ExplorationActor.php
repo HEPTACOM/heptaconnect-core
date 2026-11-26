@@ -17,7 +17,6 @@ use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitContextInterface;
 use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitterStackInterface;
 use Heptacom\HeptaConnect\Portal\Base\Exploration\Contract\ExploreContextInterface;
 use Heptacom\HeptaConnect\Portal\Base\Exploration\Contract\ExplorerStackInterface;
-use Heptacom\HeptaConnect\Portal\Base\Mapping\MappedDatasetEntityStruct;
 use Heptacom\HeptaConnect\Portal\Base\Mapping\MappingComponentCollection;
 use Heptacom\HeptaConnect\Portal\Base\Mapping\MappingComponentStruct;
 use Heptacom\HeptaConnect\Portal\Base\Publication\Contract\PublisherInterface;
@@ -193,11 +192,17 @@ final class ExplorationActor implements ExplorationActorInterface
 
         $mapResult = $this->identityMapAction->map(new IdentityMapPayload($portalNodeKey, $this->factorizeMappableEntities($entityType, $primaryKeys)));
 
-        $this->emissionActor->performEmission(
-            $mapResult->getMappedDatasetEntityCollection()->map(static fn (MappedDatasetEntityStruct $me): ?string => $me->getMapping()->getExternalId()),
-            clone $emissionStack,
-            $emitContext
-        );
+        $externalIds = [];
+
+        foreach ($mapResult->getMappedDatasetEntityCollection() as $mappedEntity) {
+            $externalId = $mappedEntity->getMapping()->getExternalId();
+
+            if ($externalId !== null) {
+                $externalIds[] = $externalId;
+            }
+        }
+
+        $this->emissionActor->performEmission($externalIds, clone $emissionStack, $emitContext);
     }
 
     /**
@@ -220,13 +225,20 @@ final class ExplorationActor implements ExplorationActorInterface
         $entities = $this->factorizeMappableEntities($entityType, $externalIds);
 
         $mapResult = $this->identityMapAction->map(new IdentityMapPayload($portalNodeKey, $entities));
-        $this->publisher->publishBatch(new MappingComponentCollection($mapResult->getMappedDatasetEntityCollection()->map(
-            static fn (MappedDatasetEntityStruct $me): MappingComponentStruct => new MappingComponentStruct(
-                $me->getMapping()->getPortalNodeKey(),
-                $me->getMapping()->getEntityType(),
-                $me->getMapping()->getExternalId()
-            )
-        )));
+        $mappingComponents = new MappingComponentCollection();
+
+        foreach ($mapResult->getMappedDatasetEntityCollection() as $mappedEntity) {
+            $mapping = $mappedEntity->getMapping();
+            $externalId = $mapping->getExternalId();
+
+            if ($externalId !== null) {
+                $mappingComponents->push([
+                    new MappingComponentStruct($mapping->getPortalNodeKey(), $mapping->getEntityType(), $externalId),
+                ]);
+            }
+        }
+
+        $this->publisher->publishBatch($mappingComponents);
     }
 
     /**

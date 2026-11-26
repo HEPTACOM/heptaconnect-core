@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Heptacom\HeptaConnect\Core\Component\Composer;
 
-use Composer\Autoload\ClassMapGenerator;
 use Composer\Composer;
 use Composer\Factory;
 use Composer\IO\NullIO;
 use Composer\Package\CompletePackageInterface;
-use Composer\Package\Locker;
 use Composer\Package\RootPackageInterface;
 use Heptacom\HeptaConnect\Dataset\Base\ScalarCollection\StringCollection;
 use Psr\Cache\CacheItemInterface;
@@ -52,6 +50,8 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
             }
         }
 
+        // a full load, as is the default, creates a Composer and not a PartialComposer
+        /** @var Composer $composer */
         $composer = $factory->createComposer(new NullIO(), $this->composerJson, false, $workingDir);
         $result = new PackageConfigurationCollection();
 
@@ -65,8 +65,11 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
 
         foreach ($this->iteratePackages($composer) as $packageInstance) {
             $config = new PackageConfiguration();
+            // Composer 2.0 returns null instead of an empty array for a package without keywords, extra or autoload
+            /** @var array|null $keywords */
+            $keywords = $packageInstance->getKeywords();
             $heptaconnectKeywords = \array_filter(
-                $packageInstance->getKeywords() ?? [],
+                $keywords ?? [],
                 fn (string $k): bool => \str_starts_with($k, 'heptaconnect-')
             );
 
@@ -77,7 +80,9 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
             $config->setName($packageInstance->getName());
             $config->setTags(new StringCollection($heptaconnectKeywords));
 
-            $extra = $packageInstance->getExtra() ?? [];
+            /** @var array|null $extra */
+            $extra = $packageInstance->getExtra();
+            $extra ??= [];
             $heptaconnect = (array) ($extra['heptaconnect'] ?? []);
 
             if ($heptaconnect !== []) {
@@ -129,7 +134,7 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
     {
         $locker = $composer->getLocker();
 
-        if ($locker instanceof Locker && $locker->isLocked()) {
+        if ($locker->isLocked()) {
             $packageLockData = (array) ($locker->getLockData()['packages'] ?? []);
             $packageLockData = \array_filter($packageLockData, 'is_array');
 
@@ -145,7 +150,7 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
 
             $localRepository = $composer->getRepositoryManager()->getLocalRepository();
 
-            if (\method_exists($localRepository, 'getDevMode') && $localRepository->getDevMode()) {
+            if ($this->isDevMode($localRepository)) {
                 $packageDevLockData = (array) ($locker->getLockData()['packages-dev'] ?? []);
                 $packageDevLockData = \array_filter($packageDevLockData, 'is_array');
 
@@ -172,22 +177,47 @@ final class PackageConfigurationLoader implements Contract\PackageConfigurationL
         CompletePackageInterface $package,
         ?string $workingDir
     ): iterable {
-        $classLoader = $composer->getAutoloadGenerator()->createLoader($package->getAutoload() ?? []);
+        /** @var array|null $autoload */
+        $autoload = $package->getAutoload();
+        $classLoader = $composer->getAutoloadGenerator()->createLoader($autoload ?? []);
         $installPath = $composer->getInstallationManager()->getInstallPath($package);
 
         foreach ($classLoader->getPrefixesPsr4() as $namespace => $dirs) {
             foreach ($dirs as $dir) {
                 if (\is_dir($absolute = $installPath . \DIRECTORY_SEPARATOR . $dir)) {
-                    yield from ClassMapGenerator::createMap($absolute);
+                    yield from self::createClassMap($absolute);
                 }
                 // TODO log. This is a weird case
 
                 if ($package instanceof RootPackageInterface
                     && $workingDir !== null
                     && \is_dir($absolute = $workingDir . \DIRECTORY_SEPARATOR . $dir)) {
-                    yield from ClassMapGenerator::createMap($absolute);
+                    yield from self::createClassMap($absolute);
                 }
             }
         }
+    }
+
+    /**
+     * Composer 2.0 knows no dev mode of a repository yet.
+     */
+    private function isDevMode(object $repository): bool
+    {
+        return \method_exists($repository, 'getDevMode') && $repository->getDevMode() === true;
+    }
+
+    /**
+     * @return array<class-string, string>
+     */
+    private static function createClassMap(string $path): array
+    {
+        // Composer 2.4 moved its class map generator into composer/class-map-generator and deprecated its own
+        $generator = \class_exists('Composer\\ClassMapGenerator\\ClassMapGenerator')
+            ? 'Composer\\ClassMapGenerator\\ClassMapGenerator'
+            : 'Composer\\Autoload\\ClassMapGenerator';
+        /** @var callable(string): array<class-string, string> $createMap */
+        $createMap = [$generator, 'createMap'];
+
+        return $createMap($path);
     }
 }

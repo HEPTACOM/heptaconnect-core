@@ -62,7 +62,7 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
 
     public function stream_cast(int $cast_as)
     {
-        return $this->file;
+        return $this->file ?? false;
     }
 
     public function stream_close(): void
@@ -112,7 +112,7 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     public function stream_read(int $count)
     {
         try {
-            if (\is_resource($this->file)) {
+            if (\is_resource($this->file) && $count > 0) {
                 return \fread($this->file, $count);
             }
         } catch (\Throwable $throwable) {
@@ -155,7 +155,11 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     {
         try {
             if (\is_resource($this->file)) {
-                return \ftell($this->file);
+                $position = \ftell($this->file);
+
+                if (\is_int($position)) {
+                    return $position;
+                }
             }
         } catch (\Throwable $throwable) {
             \trigger_error($throwable->getMessage(), \E_USER_WARNING);
@@ -167,7 +171,7 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     public function stream_truncate(int $new_size): bool
     {
         try {
-            return \is_resource($this->file) && \ftruncate($this->file, $new_size);
+            return \is_resource($this->file) && $new_size >= 0 && \ftruncate($this->file, $new_size);
         } catch (\Throwable $throwable) {
             \trigger_error($throwable->getMessage(), \E_USER_WARNING);
 
@@ -179,7 +183,11 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     {
         try {
             if (\is_resource($this->file)) {
-                return \fwrite($this->file, $data);
+                $written = \fwrite($this->file, $data);
+
+                if (\is_int($written)) {
+                    return $written;
+                }
             }
         } catch (\Throwable $throwable) {
             \trigger_error($throwable->getMessage(), \E_USER_WARNING);
@@ -208,6 +216,9 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
         return false;
     }
 
+    /**
+     * @return string|false
+     */
     public function dir_readdir()
     {
         try {
@@ -230,7 +241,11 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
     public function dir_rewinddir(): bool
     {
         try {
-            return \is_resource($this->directory) && (\rewinddir($this->directory) ?? false);
+            if (\is_resource($this->directory)) {
+                \rewinddir($this->directory);
+
+                return true;
+            }
         } catch (\Throwable $throwable) {
             \trigger_error($throwable->getMessage(), \E_USER_WARNING);
         }
@@ -242,6 +257,9 @@ final class RewritePathStreamWrapper implements StreamWrapperInterface
 
     // START NODE OPERATIONS
 
+    /**
+     * @param mixed $value
+     */
     public function stream_metadata(string $path, int $option, $value): bool
     {
         try {

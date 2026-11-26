@@ -326,6 +326,9 @@ final class PortalStorage implements PortalStorageInterface
         }
     }
 
+    /**
+     * @return mixed
+     */
     private function unpackGetResult(PortalNodeStorageItemContract $getResult)
     {
         $denormalizer = $this->normalizationRegistry->getDenormalizer($getResult->getType());
@@ -359,6 +362,9 @@ final class PortalStorage implements PortalStorageInterface
         return null;
     }
 
+    /**
+     * @param mixed $value
+     */
     private function packSetItem(string $key, $value, ?\DateInterval $ttl): ?PortalNodeStorageSetItem
     {
         $normalizer = $this->normalizationRegistry->getNormalizer($value);

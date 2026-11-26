@@ -16,6 +16,9 @@ class ExceptionCodeLogger extends AbstractLogger
         $this->decorated = $decorated;
     }
 
+    /**
+     * @param string|\Stringable $message
+     */
     public function log($level, $message, array $context = []): void
     {
         $codeMessage = '';

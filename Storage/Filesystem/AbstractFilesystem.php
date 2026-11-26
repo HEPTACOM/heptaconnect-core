@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\Storage\Filesystem;
 
 use League\Flysystem\AdapterInterface;
+use League\Flysystem\Config;
 use League\Flysystem\FilesystemInterface;
 use League\Flysystem\Handler;
 use League\Flysystem\PluginInterface;
@@ -288,11 +289,22 @@ abstract class AbstractFilesystem implements FilesystemInterface
      */
     public function getAdapter(): AdapterInterface
     {
+        if (!\method_exists($this->filesystem, 'getAdapter')) {
+            throw new \LogicException('The decorated filesystem has no adapter', 1795670234);
+        }
+
         return $this->filesystem->getAdapter();
     }
 
+    /**
+     * @return Config
+     */
     public function getConfig()
     {
+        if (!\method_exists($this->filesystem, 'getConfig')) {
+            throw new \LogicException('The decorated filesystem has no config', 1795670235);
+        }
+
         return $this->filesystem->getConfig();
     }
 

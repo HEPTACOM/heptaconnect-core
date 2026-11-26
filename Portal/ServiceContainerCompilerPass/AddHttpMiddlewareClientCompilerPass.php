@@ -21,6 +21,8 @@ final class AddHttpMiddlewareClientCompilerPass implements CompilerPassInterface
     {
         $definitions = $container->getDefinitions();
 
+        // numeric service ids are integer keys
+        /** @var int|string $id */
         foreach ($definitions as $id => $definition) {
             $class = $definition->getClass() ?? (string) $id;
 

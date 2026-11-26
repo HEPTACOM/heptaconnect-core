@@ -29,7 +29,7 @@ class Config
      * Uses the given configuration array as complete configuration.
      *
      * @param class-string<PortalContract>|class-string<PortalExtensionContract>|class-string|string $query
-     * @param array|\Closure(\Closure(): array)                                                      $payload
+     * @param array|\Closure(\Closure(): array): array                                               $payload
      */
     public static function set(string $query, $payload): void
     {

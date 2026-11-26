@@ -42,7 +42,7 @@ class PrefixFilesystem extends AbstractFilesystem
 
     public function getAdapter(): AdapterInterface
     {
-        return new PrefixAdapter($this->filesystem->getAdapter(), $this->prefix);
+        return new PrefixAdapter(parent::getAdapter(), $this->prefix);
     }
 
     private function normalizePrefix(string $prefix): string

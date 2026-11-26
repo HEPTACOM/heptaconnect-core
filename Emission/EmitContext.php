@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\Emission;
 
 use Heptacom\HeptaConnect\Core\Portal\AbstractPortalNodeContext;
+use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitContextInterface;
 use Heptacom\HeptaConnect\Portal\Base\Mapping\MappingComponentStruct;
 use Heptacom\HeptaConnect\Storage\Base\Action\IdentityError\Create\IdentityErrorCreatePayload;
@@ -35,6 +36,9 @@ final class EmitContext extends AbstractPortalNodeContext implements EmitContext
         return $this->directEmission;
     }
 
+    /**
+     * @param class-string<DatasetEntityContract> $entityType
+     */
     public function markAsFailed(string $externalId, string $entityType, \Throwable $throwable): void
     {
         $mappingComponent = new MappingComponentStruct($this->getPortalNodeKey(), $entityType, $externalId);

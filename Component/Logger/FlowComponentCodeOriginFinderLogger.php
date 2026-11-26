@@ -48,6 +48,9 @@ class FlowComponentCodeOriginFinderLogger extends AbstractLogger
         $this->httpHandlerCodeOriginFinder = $httpHandlerCodeOriginFinder;
     }
 
+    /**
+     * @param string|\Stringable $message
+     */
     public function log($level, $message, array $context = []): void
     {
         foreach ($context as $key => &$value) {
@@ -72,6 +75,6 @@ class FlowComponentCodeOriginFinderLogger extends AbstractLogger
             }
         }
 
-        $this->decorated->log($level, $message, $context);
+        $this->decorated->log($level, (string) $message, $context);
     }
 }

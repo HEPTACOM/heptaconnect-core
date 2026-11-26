@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\Portal;
 
 use Heptacom\HeptaConnect\Portal\Base\Builder\FlowComponent;
+use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitterContract;
 use Heptacom\HeptaConnect\Portal\Base\Emission\EmitterCollection;
+use Heptacom\HeptaConnect\Portal\Base\Exploration\Contract\ExplorerContract;
 use Heptacom\HeptaConnect\Portal\Base\Exploration\ExplorerCollection;
 use Heptacom\HeptaConnect\Portal\Base\Portal\Contract\PackageContract;
 use Heptacom\HeptaConnect\Portal\Base\Portal\Contract\PortalContract;
 use Heptacom\HeptaConnect\Portal\Base\Portal\PackageCollection;
+use Heptacom\HeptaConnect\Portal\Base\Reception\Contract\ReceiverContract;
 use Heptacom\HeptaConnect\Portal\Base\Reception\ReceiverCollection;
+use Heptacom\HeptaConnect\Portal\Base\StatusReporting\Contract\StatusReporterContract;
 use Heptacom\HeptaConnect\Portal\Base\StatusReporting\StatusReporterCollection;
+use Heptacom\HeptaConnect\Portal\Base\Web\Http\Contract\HttpHandlerContract;
 use Heptacom\HeptaConnect\Portal\Base\Web\Http\HttpHandlerCollection;
 
 class FlowComponentRegistry
@@ -46,9 +51,34 @@ class FlowComponentRegistry
     private array $sourcedWebHttpHandlers;
 
     /**
-     * @var array<int, string[]>
+     * @var array<class-string, string[]>
      */
     private array $flowBuilderFiles;
+
+    /**
+     * @var array<int, ExplorerContract>
+     */
+    private array $explorers = [];
+
+    /**
+     * @var array<int, EmitterContract>
+     */
+    private array $emitters = [];
+
+    /**
+     * @var array<int, ReceiverContract>
+     */
+    private array $receivers = [];
+
+    /**
+     * @var array<int, StatusReporterContract>
+     */
+    private array $statusReporters = [];
+
+    /**
+     * @var array<int, HttpHandlerContract>
+     */
+    private array $webHttpHandlers = [];
 
     /**
      * @param array<int, ExplorerCollection>       $sourcedExplorers
@@ -77,53 +107,53 @@ class FlowComponentRegistry
     }
 
     /**
-     * @deprecated Parameter $source will be removed
+     * @param string|null $source deprecated, will be removed
      */
     public function getExplorers(?string $source = null): ExplorerCollection
     {
         $this->loadSource();
 
-        return new ExplorerCollection($this->sourcedExplorers);
+        return new ExplorerCollection($this->explorers);
     }
 
     /**
-     * @deprecated Parameter $source will be removed
+     * @param string|null $source deprecated, will be removed
      */
     public function getEmitters(?string $source = null): EmitterCollection
     {
         $this->loadSource();
 
-        return new EmitterCollection($this->sourcedEmitters);
+        return new EmitterCollection($this->emitters);
     }
 
     /**
-     * @deprecated Parameter $source will be removed
+     * @param string|null $source deprecated, will be removed
      */
     public function getReceivers(?string $source = null): ReceiverCollection
     {
         $this->loadSource();
 
-        return new ReceiverCollection($this->sourcedReceivers);
+        return new ReceiverCollection($this->receivers);
     }
 
     /**
-     * @deprecated Parameter $source will be removed
+     * @param string|null $source deprecated, will be removed
      */
     public function getStatusReporters(?string $source = null): StatusReporterCollection
     {
         $this->loadSource();
 
-        return new StatusReporterCollection($this->sourcedStatusReporters);
+        return new StatusReporterCollection($this->statusReporters);
     }
 
     /**
-     * @deprecated Parameter $source will be removed
+     * @param string|null $source deprecated, will be removed
      */
     public function getWebHttpHandlers(?string $source = null): HttpHandlerCollection
     {
         $this->loadSource();
 
-        return new HttpHandlerCollection($this->sourcedWebHttpHandlers);
+        return new HttpHandlerCollection($this->webHttpHandlers);
     }
 
     /**
@@ -192,27 +222,27 @@ class FlowComponentRegistry
         \ksort($this->sourcedStatusReporters);
         \ksort($this->sourcedWebHttpHandlers);
 
-        $this->sourcedExplorers = \array_merge(...\array_map(
+        $this->explorers = \array_merge(...\array_map(
             static fn (ExplorerCollection $explorers) => $explorers->asArray(),
             $this->sourcedExplorers
         ));
 
-        $this->sourcedEmitters = \array_merge(...\array_map(
+        $this->emitters = \array_merge(...\array_map(
             static fn (EmitterCollection $emitters) => $emitters->asArray(),
             $this->sourcedEmitters
         ));
 
-        $this->sourcedReceivers = \array_merge(...\array_map(
+        $this->receivers = \array_merge(...\array_map(
             static fn (ReceiverCollection $receivers) => $receivers->asArray(),
             $this->sourcedReceivers
         ));
 
-        $this->sourcedStatusReporters = \array_merge(...\array_map(
+        $this->statusReporters = \array_merge(...\array_map(
             static fn (StatusReporterCollection $statusReporters) => $statusReporters->asArray(),
             $this->sourcedStatusReporters
         ));
 
-        $this->sourcedWebHttpHandlers = \array_merge(...\array_map(
+        $this->webHttpHandlers = \array_merge(...\array_map(
             static fn (HttpHandlerCollection $webHttpHandlers) => $webHttpHandlers->asArray(),
             $this->sourcedWebHttpHandlers
         ));

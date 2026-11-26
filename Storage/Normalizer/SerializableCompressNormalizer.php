@@ -21,9 +21,18 @@ final class SerializableCompressNormalizer implements NormalizerInterface
         return $this->serializableNormalizer->getType() . '+gzpress';
     }
 
+    /**
+     * @return string
+     */
     public function normalize($object, $format = null, array $context = [])
     {
-        $result = \gzcompress($this->serializableNormalizer->normalize($object, $format, $context));
+        $normalized = $this->serializableNormalizer->normalize($object, $format, $context);
+
+        if (!\is_string($normalized)) {
+            throw new GzipCompressException(1795670231);
+        }
+
+        $result = \gzcompress($normalized);
 
         if (!\is_string($result)) {
             throw new GzipCompressException(1637432095);
