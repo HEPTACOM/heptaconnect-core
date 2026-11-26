@@ -37,12 +37,13 @@ final class MarkAsFailedPostProcessor extends PostProcessorContract
         /** @var MarkAsFailedData $data */
         foreach ($markAsFailedData as $data) {
             $mapping = $data->getEntity()->getAttachment(PrimaryKeySharingMappingStruct::class);
+            $externalId = $mapping instanceof MappingInterface ? $mapping->getExternalId() : null;
 
-            if ($mapping instanceof MappingInterface) {
+            if ($mapping instanceof MappingInterface && $externalId !== null) {
                 $mappingComponent = new MappingComponentStruct(
                     $mapping->getPortalNodeKey(),
                     $mapping->getEntityType(),
-                    $mapping->getExternalId()
+                    $externalId
                 );
                 $payload = new IdentityErrorCreatePayload($mappingComponent, $data->getThrowable());
 
