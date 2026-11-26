@@ -81,13 +81,17 @@ final class Psr7MessageMultiPartFormDataBuilder implements Psr7MessageMultiPartF
                 $partLines = ['--' . $boundary];
 
                 if ($value instanceof UploadedFileInterface) {
+                    // without a client filename or media type, send what browsers send for an unnamed blob
+                    $clientFilename = $value->getClientFilename();
+                    $clientMediaType = $value->getClientMediaType();
+
                     $partLines[] = \sprintf(
                         'Content-Disposition: form-data; name="%s"; filename*="%s"',
                         $newPrefix,
-                        "utf-8''" . \addcslashes(\rawurlencode($value->getClientFilename() ?? ''), '"\\')
+                        "utf-8''" . \addcslashes(\rawurlencode($clientFilename === null || $clientFilename === '' ? 'blob' : $clientFilename), '"\\')
                     );
 
-                    $partLines[] = 'Content-Type: ' . $value->getClientMediaType();
+                    $partLines[] = 'Content-Type: ' . ($clientMediaType === null || $clientMediaType === '' ? 'application/octet-stream' : $clientMediaType);
                     $partLines[] = '';
                     $partLines[] = (string) $value->getStream();
                 } else {
