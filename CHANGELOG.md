@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add exception code `1795654022` in return callable from `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
+- Add log message code `1795722768` in `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler::triggerReception` when reception jobs fail, as another process receives the same entity at the same time
 - Add log message codes `1795721845` and `1795721846` in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor::performExploration` when an explored entity is skipped for its direct emission or its publication, as its identity has no external ID
 - Add exception codes `1795670234` and `1795670235` in `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getAdapter` and `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getConfig` when the decorated filesystem has no adapter or config
 - Add exception codes `1795670232` and `1795670233` in `\Heptacom\HeptaConnect\Core\Portal\PortalStackServiceContainerBuilder::build` when `setFileReferenceResolver` or `setHttpHandleService` has not been called
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header
+- Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler::triggerReception` to fail the reception jobs of an entity that another process receives at the same time, instead of leaving them unhandled without a trace
 - Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper` to return `true` from `dir_rewinddir` after rewinding, `false` from `stream_cast` without an open file and to not pass sizes below `1` to `fread` and below `0` to `ftruncate`
 - Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler::triggerExplorations` to start, explore and finish or fail the jobs of every portal node in a batch, instead of failing with a `\TypeError` after the jobs of the first portal node
 - Fix `\Heptacom\HeptaConnect\Core\Storage\Filesystem\PrefixFilesystem::getAdapter` to check the decorated filesystem for an adapter, instead of calling an undefined method of `\League\Flysystem\FilesystemInterface`

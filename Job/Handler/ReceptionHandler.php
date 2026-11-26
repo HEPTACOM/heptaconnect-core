@@ -186,6 +186,19 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                             ])));
 
                             if (!$lock->acquire()) {
+                                $lockedJobKeys = new JobKeyCollection(\array_column($entityGroup['jobs'], 'jobKey'));
+
+                                $this->logger->error('Reception job failed, as another process receives the same entity', [
+                                    'code' => 1795722768,
+                                    'jobKeys' => $lockedJobKeys->asArray(),
+                                ]);
+
+                                $this->jobFailAction->fail(new JobFailPayload(
+                                    $lockedJobKeys,
+                                    new \DateTimeImmutable(),
+                                    'Another process receives the same entity at the same time'
+                                ));
+
                                 continue;
                             }
 
