@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Narrow constraint for composer dependency `symfony/event-dispatcher: ^4.4 || ^5.0 || ^6.0`, as `\Heptacom\HeptaConnect\Core\Reception\ReceiveContext` needs an event dispatcher that implements `\Psr\EventDispatcher\EventDispatcherInterface`, which earlier versions do not
+- Narrow constraint for composer dependency `psr/http-message: ^1.0.1`, as earlier versions document the `with*` methods to return the interface instead of `static`
+- Narrow constraint for composer dependency `psr/container: ^1.1`, as earlier versions do not declare `\Psr\Container\ContainerExceptionInterface` a `\Throwable`
 - Narrow constraint for composer dependency `symfony/lock: ^4.4 || ^5.0 || ^6.0`, as `\Symfony\Component\Lock\LockFactory` is not part of earlier versions
 
 ### Deprecated
