@@ -8,7 +8,7 @@ use Heptacom\HeptaConnect\Dataset\Base\Contract\AttachableInterface;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\ForeignKeyAwareInterface;
 
-class PrimaryKeyChangesAttachable implements AttachableInterface, ForeignKeyAwareInterface
+final class PrimaryKeyChangesAttachable implements AttachableInterface, ForeignKeyAwareInterface
 {
     /**
      * @psalm-var class-string<DatasetEntityContract> $entityType
