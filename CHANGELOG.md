@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities
 - Document only the parameter `$source` of the getters in `\Heptacom\HeptaConnect\Core\Portal\FlowComponentRegistry` as deprecated, instead of the whole methods
 - Use the class map generator of `composer/class-map-generator` in `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfigurationLoader`, when Composer ships it, as Composer 2.4 deprecated its own
-- Narrow constraint for composer dependency `symfony/event-dispatcher: ^4.4 || ^5.0 || ^6.0`, as `\Heptacom\HeptaConnect\Core\Reception\ReceiveContext` needs an event dispatcher that implements `\Psr\EventDispatcher\EventDispatcherInterface`, which earlier versions do not
+- Narrow constraint for composer dependency `symfony/event-dispatcher: ^4.4 || ^5.0 || ^6.0`, as `\Heptacom\HeptaConnect\Core\Reception\ReceiveContext` needs an event dispatcher that implements `\Psr\EventDispatcher\EventDispatcherInterface`, which versions before 4.3 do not, and 4.4 is the first long-term support version that does, as required for the other Symfony dependencies
 - Narrow constraint for composer dependency `psr/http-message: ^1.0.1`, as earlier versions document the `with*` methods to return the interface instead of `static`
 - Narrow constraint for composer dependency `psr/container: ^1.1`, as earlier versions do not declare `\Psr\Container\ContainerExceptionInterface` a `\Throwable`
 - Narrow constraint for composer dependency `symfony/lock: ^4.4 || ^5.0 || ^6.0`, as `\Symfony\Component\Lock\LockFactory` is not part of earlier versions
@@ -36,11 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header
+- Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper` to return `true` from `dir_rewinddir` after rewinding, `false` from `stream_cast` without an open file and to not pass sizes below `1` to `fread` and below `0` to `ftruncate`
 - Fix `\Heptacom\HeptaConnect\Core\Storage\Filesystem\PrefixFilesystem::getAdapter` to check the decorated filesystem for an adapter, instead of calling an undefined method of `\League\Flysystem\FilesystemInterface`
 - Fix `\Heptacom\HeptaConnect\Core\Portal\PortalRegistry::getPortalExtensions` to throw `\Heptacom\HeptaConnect\Storage\Base\Exception\InvalidPortalNodeKeyException` for an unknown portal node, as `getPortal` does, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Reception\PostProcessing\MarkAsFailedPostProcessor` to log an entity whose mapping has no external ID as unmapped, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` to throw a `\RuntimeException` when the JSON file can not be read, instead of passing `false` to `json_decode` and failing with a `\TypeError`
-- Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::url_stat` to stat a link itself when asked with `STREAM_URL_STAT_LINK`, as `lstat`, `is_link` and `filetype` do, instead of following it with `readlink`, which warned for every path that is no link
+- Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::stream_tell` and `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::stream_write` to return `0` when `ftell` or `fwrite` fails, instead of raising an additional warning about their return type
+- Fix `\Heptacom\HeptaConnect\Core\Mapping\Publisher::publishBatch` to publish every `\Heptacom\HeptaConnect\Portal\Base\Mapping\Contract\MappingComponentStructContract`, instead of failing with a `\TypeError` for other implementations than `\Heptacom\HeptaConnect\Portal\Base\Mapping\MappingComponentStruct`
+- Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::url_stat` to stat a link itself when asked with `STREAM_URL_STAT_LINK`, as `lstat`, `is_link` and `filetype` do, instead of failing with warnings for every path, as `readlink` can not resolve the rewritten URL, so links are reported like on the native filesystem
 
 ### Security
 
