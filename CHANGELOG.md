@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix `\Heptacom\HeptaConnect\Core\Emission\EmitterCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\Exploration\ExplorerCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\Reception\ReceiverCodeOriginFinder`, `\Heptacom\HeptaConnect\Core\StatusReporting\StatusReporterCodeOriginFinder` and `\Heptacom\HeptaConnect\Core\Web\Http\HttpHandlerCodeOriginFinder` to only create a `\Heptacom\HeptaConnect\Portal\Base\FlowComponent\CodeOrigin` with line numbers, instead of passing on `false` from reflection
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with an empty filename, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Reception\PostProcessing\MarkAsFailedPostProcessor` to log an entity whose mapping has no external ID as unmapped, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` to throw a `\RuntimeException` when the JSON file can not be read, instead of passing `false` to `json_decode` and failing with a `\TypeError`

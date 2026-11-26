@@ -29,9 +29,11 @@ final class EmitterCodeOriginFinder implements EmitterCodeOriginFinderInterface
                     try {
                         $reflection = new \ReflectionFunction($closure);
                         $filepath = $reflection->getFileName();
+                        $startLine = $reflection->getStartLine();
+                        $endLine = $reflection->getEndLine();
 
-                        if (\is_string($filepath)) {
-                            return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+                        if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                            return new CodeOrigin($filepath, $startLine, $endLine);
                         }
                     } catch (\ReflectionException $e) {
                         $lastReflectionException = $e;
@@ -45,9 +47,11 @@ final class EmitterCodeOriginFinder implements EmitterCodeOriginFinderInterface
         try {
             $reflection = new \ReflectionClass($emitter);
             $filepath = $reflection->getFileName();
+            $startLine = $reflection->getStartLine();
+            $endLine = $reflection->getEndLine();
 
-            if (\is_string($filepath)) {
-                return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+            if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                return new CodeOrigin($filepath, $startLine, $endLine);
             }
         } catch (\ReflectionException $e) {
             throw new CodeOriginNotFound($emitter, 1637607654, $e);

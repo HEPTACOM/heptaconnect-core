@@ -28,9 +28,11 @@ final class ReceiverCodeOriginFinder implements ReceiverCodeOriginFinderInterfac
                     try {
                         $reflection = new \ReflectionFunction($closure);
                         $filepath = $reflection->getFileName();
+                        $startLine = $reflection->getStartLine();
+                        $endLine = $reflection->getEndLine();
 
-                        if (\is_string($filepath)) {
-                            return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+                        if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                            return new CodeOrigin($filepath, $startLine, $endLine);
                         }
                     } catch (\ReflectionException $e) {
                         $lastReflectionException = $e;
@@ -44,9 +46,11 @@ final class ReceiverCodeOriginFinder implements ReceiverCodeOriginFinderInterfac
         try {
             $reflection = new \ReflectionClass($receiver);
             $filepath = $reflection->getFileName();
+            $startLine = $reflection->getStartLine();
+            $endLine = $reflection->getEndLine();
 
-            if (\is_string($filepath)) {
-                return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+            if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                return new CodeOrigin($filepath, $startLine, $endLine);
             }
         } catch (\ReflectionException $e) {
             throw new CodeOriginNotFound($receiver, 1641079369, $e);

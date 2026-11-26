@@ -28,9 +28,11 @@ final class ExplorerCodeOriginFinder implements ExplorerCodeOriginFinderInterfac
                     try {
                         $reflection = new \ReflectionFunction($closure);
                         $filepath = $reflection->getFileName();
+                        $startLine = $reflection->getStartLine();
+                        $endLine = $reflection->getEndLine();
 
-                        if (\is_string($filepath)) {
-                            return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+                        if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                            return new CodeOrigin($filepath, $startLine, $endLine);
                         }
                     } catch (\ReflectionException $e) {
                         $lastReflectionException = $e;
@@ -44,9 +46,11 @@ final class ExplorerCodeOriginFinder implements ExplorerCodeOriginFinderInterfac
         try {
             $reflection = new \ReflectionClass($explorer);
             $filepath = $reflection->getFileName();
+            $startLine = $reflection->getStartLine();
+            $endLine = $reflection->getEndLine();
 
-            if (\is_string($filepath)) {
-                return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+            if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                return new CodeOrigin($filepath, $startLine, $endLine);
             }
         } catch (\ReflectionException $e) {
             throw new CodeOriginNotFound($explorer, 1637421328, $e);

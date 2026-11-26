@@ -27,9 +27,11 @@ final class StatusReporterCodeOriginFinder implements StatusReporterCodeOriginFi
                     try {
                         $reflection = new \ReflectionFunction($closure);
                         $filepath = $reflection->getFileName();
+                        $startLine = $reflection->getStartLine();
+                        $endLine = $reflection->getEndLine();
 
-                        if (\is_string($filepath)) {
-                            return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+                        if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                            return new CodeOrigin($filepath, $startLine, $endLine);
                         }
                     } catch (\ReflectionException $e) {
                         $lastReflectionException = $e;
@@ -43,9 +45,11 @@ final class StatusReporterCodeOriginFinder implements StatusReporterCodeOriginFi
         try {
             $reflection = new \ReflectionClass($statusReporter);
             $filepath = $reflection->getFileName();
+            $startLine = $reflection->getStartLine();
+            $endLine = $reflection->getEndLine();
 
-            if (\is_string($filepath)) {
-                return new CodeOrigin($filepath, $reflection->getStartLine(), $reflection->getEndLine());
+            if (\is_string($filepath) && \is_int($startLine) && \is_int($endLine)) {
+                return new CodeOrigin($filepath, $startLine, $endLine);
             }
         } catch (\ReflectionException $e) {
             throw new CodeOriginNotFound($statusReporter, 1641079372, $e);
