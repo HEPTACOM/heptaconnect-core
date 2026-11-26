@@ -199,6 +199,14 @@ final class ExplorationActor implements ExplorationActorInterface
 
             if ($externalId !== null) {
                 $externalIds[] = $externalId;
+            } else {
+                $this->logger->warning(\sprintf(
+                    'ExplorationActor: Skip the direct emission of an explored entity, whose identity has no external ID. PortalNode: %s; Type: %s',
+                    $this->storageKeyGenerator->serialize($portalNodeKey),
+                    $entityType
+                ), [
+                    'code' => 1795721845,
+                ]);
             }
         }
 
@@ -234,6 +242,14 @@ final class ExplorationActor implements ExplorationActorInterface
             if ($externalId !== null) {
                 $mappingComponents->push([
                     new MappingComponentStruct($mapping->getPortalNodeKey(), $mapping->getEntityType(), $externalId),
+                ]);
+            } else {
+                $this->logger->warning(\sprintf(
+                    'ExplorationActor: Skip the publication of an explored entity, whose identity has no external ID. PortalNode: %s; Type: %s',
+                    $this->storageKeyGenerator->serialize($portalNodeKey),
+                    $entityType
+                ), [
+                    'code' => 1795721846,
                 ]);
             }
         }

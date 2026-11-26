@@ -10,13 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add exception code `1795654022` in return callable from `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
+- Add log message codes `1795721845` and `1795721846` in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor::performExploration` when an explored entity is skipped for its direct emission or its publication, as its identity has no external ID
 - Add exception codes `1795670234` and `1795670235` in `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getAdapter` and `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getConfig` when the decorated filesystem has no adapter or config
 - Add exception codes `1795670232` and `1795670233` in `\Heptacom\HeptaConnect\Core\Portal\PortalStackServiceContainerBuilder::build` when `setFileReferenceResolver` or `setHttpHandleService` has not been called
 - Add exception code `1795670231` in `\Heptacom\HeptaConnect\Core\Storage\Normalizer\SerializableCompressNormalizer::normalize` when the decorated normalizer does not return a string
 
 ### Changed
 
-- Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities
+- Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities, instead of failing with a `\TypeError`
 - Document only the parameter `$source` of the getters in `\Heptacom\HeptaConnect\Core\Portal\FlowComponentRegistry` as deprecated, instead of the whole methods
 - Use the class map generator of `composer/class-map-generator` in `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfigurationLoader`, when Composer ships it, as Composer 2.4 deprecated its own
 - Narrow constraint for composer dependency `symfony/event-dispatcher: ^4.4 || ^5.0 || ^6.0`, as `\Heptacom\HeptaConnect\Core\Reception\ReceiveContext` needs an event dispatcher that implements `\Psr\EventDispatcher\EventDispatcherInterface`, which versions before 4.3 do not, and 4.4 is the first long-term support version that does, as required for the other Symfony dependencies
