@@ -9,5 +9,8 @@ use Heptacom\HeptaConnect\Portal\Base\Web\Http\Contract\HttpHandleContextInterfa
 
 interface HttpHandleContextFactoryInterface
 {
+    /**
+     * Creates an HTTP handle context for the portal node, which carries its service container and configuration.
+     */
     public function createContext(PortalNodeKeyInterface $portalNodeKey): HttpHandleContextInterface;
 }

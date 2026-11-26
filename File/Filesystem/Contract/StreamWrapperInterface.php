@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\File\Filesystem\Contract;
 
 /**
+ * Describes a class, that PHP can register as stream wrapper for a protocol.
+ *
  * @property resource $context
  *
  * @see https://www.php.net/manual/en/class.streamwrapper.php

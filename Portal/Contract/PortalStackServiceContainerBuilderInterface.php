@@ -13,6 +13,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 interface PortalStackServiceContainerBuilderInterface
 {
     /**
+     * Builds the service container of the portal node from the services of its portal and portal extensions and the services the core provides to them.
+     *
      * @throws DelegatingLoaderLoadException
      */
     public function build(

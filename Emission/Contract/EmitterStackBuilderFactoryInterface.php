@@ -10,6 +10,8 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 interface EmitterStackBuilderFactoryInterface
 {
     /**
+     * Creates a builder for an emitter stack from the emitters of the portal node, that support the given entity type.
+     *
      * @param class-string<DatasetEntityContract> $entityType
      */
     public function createEmitterStackBuilder(

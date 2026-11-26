@@ -11,6 +11,8 @@ use Heptacom\HeptaConnect\Portal\Base\Exploration\Contract\ExplorerStackInterfac
 interface ExplorationActorInterface
 {
     /**
+     * Explores entities by the explorer stack and emits explored entities directly, while explored primary keys are published for a later emission.
+     *
      * @param class-string<DatasetEntityContract> $entityType
      */
     public function performExploration(

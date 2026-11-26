@@ -8,5 +8,8 @@ use Heptacom\HeptaConnect\Core\Job\JobCollection;
 
 abstract class JobDispatcherContract
 {
+    /**
+     * Stores the given jobs and queues them for processing.
+     */
     abstract public function dispatch(JobCollection $jobs): void;
 }

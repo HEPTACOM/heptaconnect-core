@@ -21,5 +21,8 @@ interface HttpHandleServiceInterface
      */
     public const REQUEST_ATTRIBUTE_ORIGINAL_REQUEST = self::REQUEST_ATTRIBUTE_PREFIX . 'original_request';
 
+    /**
+     * Handles the request by the HTTP handlers of the portal node for the request path and returns their response.
+     */
     public function handle(ServerRequestInterface $request, PortalNodeKeyInterface $portalNodeKey): ResponseInterface;
 }

@@ -11,6 +11,9 @@ use Psr\Http\Message\ServerRequestInterface;
 
 interface HttpHandlingActorInterface
 {
+    /**
+     * Passes the request and the prepared response through the HTTP handler stack and returns the resulting response.
+     */
     public function performHttpHandling(
         ServerRequestInterface $request,
         ResponseInterface $response,

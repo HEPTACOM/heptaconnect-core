@@ -12,9 +12,14 @@ use Heptacom\HeptaConnect\Core\Portal\Exception\UnexpectedRequiredParameterInCon
 use Heptacom\HeptaConnect\Portal\Base\Portal\Contract\PortalContract;
 use Heptacom\HeptaConnect\Portal\Base\Portal\Contract\PortalExtensionContract;
 
+/**
+ * Creates instances of portals and portal extensions by their class name.
+ */
 abstract class PortalFactoryContract
 {
     /**
+     * Creates an instance of the given portal class, which must be instantiable without constructor arguments.
+     *
      * @psalm-param class-string<PortalContract> $class
      *
      * @throws AbstractInstantiationException
@@ -45,6 +50,8 @@ abstract class PortalFactoryContract
     }
 
     /**
+     * Creates an instance of the given portal extension class, which must be instantiable without constructor arguments.
+     *
      * @psalm-param class-string<PortalExtensionContract> $class
      *
      * @throws AbstractInstantiationException

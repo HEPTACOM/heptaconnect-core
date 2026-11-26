@@ -9,5 +9,8 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 
 interface StatusReportingContextFactoryInterface
 {
+    /**
+     * Creates a status reporting context for the portal node, which carries its service container and configuration.
+     */
     public function factory(PortalNodeKeyInterface $portalNodeKey): StatusReportingContextInterface;
 }

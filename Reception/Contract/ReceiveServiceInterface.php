@@ -9,5 +9,8 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 
 interface ReceiveServiceInterface
 {
+    /**
+     * Receives the given entities in the portal node by the receiver stack of their entity type.
+     */
     public function receive(TypedDatasetEntityCollection $entities, PortalNodeKeyInterface $portalNodeKey): void;
 }

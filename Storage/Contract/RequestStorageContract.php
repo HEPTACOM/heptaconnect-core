@@ -8,6 +8,9 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 use Heptacom\HeptaConnect\Storage\Base\Contract\FileReferenceRequestKeyInterface;
 use Psr\Http\Message\RequestInterface;
 
+/**
+ * Stores the PSR-7 requests behind request based file references of portal nodes.
+ */
 abstract class RequestStorageContract
 {
     /**

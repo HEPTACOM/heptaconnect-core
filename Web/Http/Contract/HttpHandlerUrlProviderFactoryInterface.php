@@ -9,5 +9,8 @@ use Heptacom\HeptaConnect\Portal\Base\Web\Http\HttpHandlerUrlProviderInterface;
 
 interface HttpHandlerUrlProviderFactoryInterface
 {
+    /**
+     * Creates a provider for absolute URLs to the HTTP handlers of the portal node.
+     */
     public function factory(PortalNodeKeyInterface $portalNodeKey): HttpHandlerUrlProviderInterface;
 }

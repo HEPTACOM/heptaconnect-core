@@ -10,6 +10,8 @@ use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface
 interface ReceiverStackBuilderFactoryInterface
 {
     /**
+     * Creates a builder for a receiver stack from the receivers of the portal node, that support the given entity type.
+     *
      * @param class-string<DatasetEntityContract> $entityType
      */
     public function createReceiverStackBuilder(

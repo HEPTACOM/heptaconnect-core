@@ -8,5 +8,8 @@ use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
 
 interface EmissionHandlerInterface
 {
+    /**
+     * Emits the entities of the given emission jobs and marks the jobs as started, finished or failed.
+     */
     public function triggerEmission(JobDataCollection $jobs): void;
 }
