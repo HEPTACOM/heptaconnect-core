@@ -19,13 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities
 - Document only the parameter `$source` of the getters in `\Heptacom\HeptaConnect\Core\Portal\FlowComponentRegistry` as deprecated, instead of the whole methods
 - Use the class map generator of `composer/class-map-generator` in `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfigurationLoader`, when Composer ships it, as Composer 2.4 deprecated its own
-- Make `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfiguration`, `\Heptacom\HeptaConnect\Core\Flow\MessageQueueFlow\MessageHandler` and `\Heptacom\HeptaConnect\Core\Reception\Support\PrimaryKeyChangesAttachable` final, as every implementation of an interface and every struct is
 - Narrow constraint for composer dependency `symfony/event-dispatcher: ^4.4 || ^5.0 || ^6.0`, as `\Heptacom\HeptaConnect\Core\Reception\ReceiveContext` needs an event dispatcher that implements `\Psr\EventDispatcher\EventDispatcherInterface`, which earlier versions do not
 - Narrow constraint for composer dependency `psr/http-message: ^1.0.1`, as earlier versions document the `with*` methods to return the interface instead of `static`
 - Narrow constraint for composer dependency `psr/container: ^1.1`, as earlier versions do not declare `\Psr\Container\ContainerExceptionInterface` a `\Throwable`
 - Narrow constraint for composer dependency `symfony/lock: ^4.4 || ^5.0 || ^6.0`, as `\Symfony\Component\Lock\LockFactory` is not part of earlier versions
 
 ### Deprecated
+
+- Deprecate extending `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfiguration`, `\Heptacom\HeptaConnect\Core\Flow\MessageQueueFlow\MessageHandler` and `\Heptacom\HeptaConnect\Core\Reception\Support\PrimaryKeyChangesAttachable` as these classes will become final in version 0.10
 
 ### Removed
 

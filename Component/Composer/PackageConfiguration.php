@@ -6,7 +6,10 @@ namespace Heptacom\HeptaConnect\Core\Component\Composer;
 
 use Heptacom\HeptaConnect\Dataset\Base\ScalarCollection\StringCollection;
 
-final class PackageConfiguration
+/**
+ * @final This class will become final in version 0.10
+ */
+class PackageConfiguration
 {
     private string $name = '';
 
