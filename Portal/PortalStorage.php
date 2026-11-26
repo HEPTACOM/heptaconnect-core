@@ -250,7 +250,18 @@ final class PortalStorage implements PortalStorageInterface
             ]);
         }
 
-        $this->portalNodeStorageDeleteAction->delete($deleteCriteria);
+        if (!$deleteCriteria->getStorageKeys()->isEmpty()) {
+            try {
+                $this->portalNodeStorageDeleteAction->delete($deleteCriteria);
+            } catch (\Throwable $throwable) {
+                $this->logger->error('Failed deleting unreadable values in the portal storage', [
+                    'code' => 1795696405,
+                    'exception' => $throwable,
+                    'portalNodeKey' => $this->portalNodeKey,
+                    'keys' => $deleteCriteria->getStorageKeys()->asArray(),
+                ]);
+            }
+        }
 
         $notReturnedStorageKeys = \array_map('strval', \array_keys($notReturnedKeys));
 
