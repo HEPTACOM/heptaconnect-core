@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\Job\Handler;
 
 use Heptacom\HeptaConnect\Core\Emission\Contract\EmitServiceInterface;
+use Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException;
 use Heptacom\HeptaConnect\Core\Job\Contract\EmissionHandlerInterface;
 use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
 use Heptacom\HeptaConnect\Portal\Base\Mapping\TypedMappingComponentCollection;
+use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Fail\JobFailPayload;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Finish\JobFinishPayload;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Start\JobStartPayload;
@@ -73,17 +75,33 @@ final class EmissionHandler implements EmissionHandlerInterface
                         $dataType,
                         $emissionChunk
                     ));
-                } catch (\Throwable $exception) {
-                    $this->logger->error($exception->getMessage(), [
-                        'code' => 1686752874,
-                        'jobKeys' => $jobKeys->asArray(),
-                    ]);
+                } catch (NoEmitterForPortalNodesException $exception) {
+                    // the other portal nodes emitted, so only the jobs of the portal nodes without emitter fail
+                    $unemittedJobKeys = new JobKeyCollection();
+                    $emittedJobKeys = new JobKeyCollection();
 
-                    $this->jobFailAction->fail(new JobFailPayload(
-                        $jobKeys,
-                        new \DateTimeImmutable(),
-                        $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
-                    ));
+                    foreach ($emissionChunk as $index => $mapping) {
+                        $hasNoEmitter = \array_filter(
+                            $exception->getPortalNodeKeys(),
+                            static fn (PortalNodeKeyInterface $portalNodeKey): bool => $portalNodeKey->equals($mapping->getPortalNodeKey())
+                        ) !== [];
+
+                        if ($hasNoEmitter) {
+                            $unemittedJobKeys->push([$processedChunks[$chunkKey][$index]]);
+                        } else {
+                            $emittedJobKeys->push([$processedChunks[$chunkKey][$index]]);
+                        }
+                    }
+
+                    $this->failJobs($unemittedJobKeys, $exception);
+
+                    if (!$emittedJobKeys->isEmpty()) {
+                        $this->jobFinishAction->finish(new JobFinishPayload($emittedJobKeys, new \DateTimeImmutable(), null));
+                    }
+
+                    continue;
+                } catch (\Throwable $exception) {
+                    $this->failJobs($jobKeys, $exception);
 
                     continue;
                 }
@@ -95,5 +113,19 @@ final class EmissionHandler implements EmissionHandlerInterface
                 ));
             }
         }
+    }
+
+    private function failJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
+    {
+        $this->logger->error($exception->getMessage(), [
+            'code' => 1686752874,
+            'jobKeys' => $jobKeys->asArray(),
+        ]);
+
+        $this->jobFailAction->fail(new JobFailPayload(
+            $jobKeys,
+            new \DateTimeImmutable(),
+            $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
+        ));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Heptacom\HeptaConnect\Core\Job\Handler;
 
 use Heptacom\HeptaConnect\Core\Exploration\Contract\ExploreServiceInterface;
+use Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException;
 use Heptacom\HeptaConnect\Core\Job\Contract\ExplorationHandlerInterface;
 use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Fail\JobFailPayload;
@@ -77,17 +78,28 @@ final class ExplorationHandler implements ExplorationHandlerInterface
                     $portalNodeKey,
                     $type
                 );
-            } catch (\Throwable $exception) {
-                $this->logger->error($exception->getMessage(), [
-                    'code' => 1686752879,
-                    'jobKeys' => $portalNodeJobKeys->asArray(),
-                ]);
+            } catch (NoExplorerForEntityTypesException $exception) {
+                // the other types were explored, so only the jobs of the types without explorer fail
+                $unexploredJobKeys = new JobKeyCollection();
+                $exploredJobKeys = new JobKeyCollection();
 
-                $this->jobFailAction->fail(new JobFailPayload(
-                    $portalNodeJobKeys,
-                    new \DateTimeImmutable(),
-                    $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
-                ));
+                foreach ($type as $index => $entityType) {
+                    if (\in_array($entityType, $exception->getEntityTypes(), true)) {
+                        $unexploredJobKeys->push([$jobKeys[$key][$index]]);
+                    } else {
+                        $exploredJobKeys->push([$jobKeys[$key][$index]]);
+                    }
+                }
+
+                $this->failJobs($unexploredJobKeys, $exception);
+
+                if (!$exploredJobKeys->isEmpty()) {
+                    $this->jobFinishAction->finish(new JobFinishPayload($exploredJobKeys, new \DateTimeImmutable(), null));
+                }
+
+                continue;
+            } catch (\Throwable $exception) {
+                $this->failJobs($portalNodeJobKeys, $exception);
 
                 continue;
             }
@@ -98,5 +110,19 @@ final class ExplorationHandler implements ExplorationHandlerInterface
                 null
             ));
         }
+    }
+
+    private function failJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
+    {
+        $this->logger->error($exception->getMessage(), [
+            'code' => 1686752879,
+            'jobKeys' => $jobKeys->asArray(),
+        ]);
+
+        $this->jobFailAction->fail(new JobFailPayload(
+            $jobKeys,
+            new \DateTimeImmutable(),
+            $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
+        ));
     }
 }

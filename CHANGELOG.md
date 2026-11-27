@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add failure code `1795775345` in `\Heptacom\HeptaConnect\Core\Reception\ReceiveService::receive` for the entities whose portal node has no receiver for their type
+- Add `\Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException` with exception code `1795775344` in `\Heptacom\HeptaConnect\Core\Emission\EmitService::emit` for the portal nodes that have no emitter for the entity type
+- Add `\Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException` with exception code `1795775343` in `\Heptacom\HeptaConnect\Core\Exploration\ExploreService::explore` for the given entity types the portal node has no explorer for
 - Add exception code `1795654022` in return callable from `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
 - Add log message code `1795722768` in `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler::triggerReception` when reception jobs fail, as another process receives the same entity at the same time
 - Add log message codes `1795721845` and `1795721846` in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor::performExploration` when an explored entity is skipped for its direct emission or its publication, as its identity has no external ID
@@ -20,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Document the parameter `$format` of the normalizers and denormalizers in `\Heptacom\HeptaConnect\Core\Storage\Normalizer` as nullable, as the interfaces of `symfony/serializer` declare it
+- Mark the entities in `\Heptacom\HeptaConnect\Core\Reception\ReceiveService::receive` with `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable`, when their portal node has no receiver for their type, in addition to the log
+- Report the portal nodes without emitter from `\Heptacom\HeptaConnect\Core\Emission\EmitService::emit` by throwing `\Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException` after the other portal nodes emitted, instead of only logging them
+- Report the given entity types without explorer from `\Heptacom\HeptaConnect\Core\Exploration\ExploreService::explore` by throwing `\Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException` after the other types are explored, instead of skipping them, so direct callers like an explore command now get an exception
 - Skip identities without external ID in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor`, when it emits or publishes the explored entities, instead of failing with a `\TypeError`
 - Document only the parameter `$source` of the getters in `\Heptacom\HeptaConnect\Core\Portal\FlowComponentRegistry` as deprecated, instead of the whole methods
 - Use the class map generator of `composer/class-map-generator` in `\Heptacom\HeptaConnect\Core\Component\Composer\PackageConfigurationLoader`, when Composer ships it, as Composer 2.4 deprecated its own
@@ -39,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to fail the jobs whose portal node has no explorer, emitter or receiver for their entity type, instead of finishing them
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header
 - Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler::triggerReception` to fail the reception jobs of an entity that another process receives at the same time, instead of leaving them unhandled without a trace

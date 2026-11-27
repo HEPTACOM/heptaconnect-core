@@ -9,6 +9,7 @@ use Heptacom\HeptaConnect\Core\Exploration\Contract\ExplorationActorInterface;
 use Heptacom\HeptaConnect\Core\Exploration\Contract\ExploreContextFactoryInterface;
 use Heptacom\HeptaConnect\Core\Exploration\Contract\ExplorerStackBuilderFactoryInterface;
 use Heptacom\HeptaConnect\Core\Exploration\Contract\ExploreServiceInterface;
+use Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException;
 use Heptacom\HeptaConnect\Core\Job\Contract\JobDispatcherContract;
 use Heptacom\HeptaConnect\Core\Job\JobCollection;
 use Heptacom\HeptaConnect\Core\Job\Type\Exploration;
@@ -68,8 +69,10 @@ final class ExploreService implements ExploreServiceInterface
     public function explore(PortalNodeKeyInterface $portalNodeKey, ?array $dataTypes = null): void
     {
         $context = $this->exploreContextFactory->factory($portalNodeKey);
+        $supportedTypes = self::getSupportedTypes($this->getExplorers($portalNodeKey));
+        $unexploredTypes = \is_array($dataTypes) ? \array_diff($dataTypes, $supportedTypes) : [];
 
-        foreach (self::getSupportedTypes($this->getExplorers($portalNodeKey)) as $supportedType) {
+        foreach ($supportedTypes as $supportedType) {
             if (\is_array($dataTypes) && !\in_array($supportedType, $dataTypes, true)) {
                 continue;
             }
@@ -83,11 +86,16 @@ final class ExploreService implements ExploreServiceInterface
                 $this->logger->critical(LogMessage::EXPLORE_NO_EXPLORER_FOR_TYPE(), [
                     'type' => $supportedType,
                 ]);
+                $unexploredTypes[] = $supportedType;
 
                 continue;
             }
 
             $this->explorationActor->performExploration($supportedType, $builder->build(), $context);
+        }
+
+        if ($unexploredTypes !== []) {
+            throw new NoExplorerForEntityTypesException($portalNodeKey, \array_values(\array_unique($unexploredTypes)), 1795775343);
         }
     }
 

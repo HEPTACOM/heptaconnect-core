@@ -9,6 +9,7 @@ use Heptacom\HeptaConnect\Core\Emission\Contract\EmissionActorInterface;
 use Heptacom\HeptaConnect\Core\Emission\Contract\EmitContextFactoryInterface;
 use Heptacom\HeptaConnect\Core\Emission\Contract\EmitServiceInterface;
 use Heptacom\HeptaConnect\Core\Emission\Contract\EmitterStackBuilderFactoryInterface;
+use Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitContextInterface;
 use Heptacom\HeptaConnect\Portal\Base\Emission\Contract\EmitterStackInterface;
@@ -59,6 +60,7 @@ final class EmitService implements EmitServiceInterface
     public function emit(TypedMappingComponentCollection $mappingComponents): void
     {
         $emittingPortalNodes = [];
+        $portalNodesWithoutEmitter = [];
         $entityType = $mappingComponents->getType();
 
         foreach ($mappingComponents as $mapping) {
@@ -77,6 +79,7 @@ final class EmitService implements EmitServiceInterface
                     'type' => $entityType,
                     'portalNodeKey' => $portalNodeKey,
                 ]);
+                $portalNodesWithoutEmitter[] = $portalNodeKey;
 
                 continue;
             }
@@ -89,6 +92,10 @@ final class EmitService implements EmitServiceInterface
             );
 
             $this->emissionActor->performEmission($externalIds, $stack, $this->getEmitContext($portalNodeKey));
+        }
+
+        if ($portalNodesWithoutEmitter !== []) {
+            throw new NoEmitterForPortalNodesException($entityType, $portalNodesWithoutEmitter, 1795775344);
         }
     }
 

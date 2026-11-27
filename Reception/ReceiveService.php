@@ -9,6 +9,7 @@ use Heptacom\HeptaConnect\Core\Reception\Contract\ReceiveContextFactoryInterface
 use Heptacom\HeptaConnect\Core\Reception\Contract\ReceiverStackBuilderFactoryInterface;
 use Heptacom\HeptaConnect\Core\Reception\Contract\ReceiveServiceInterface;
 use Heptacom\HeptaConnect\Core\Reception\Contract\ReceptionActorInterface;
+use Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable;
 use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
 use Heptacom\HeptaConnect\Dataset\Base\TypedDatasetEntityCollection;
 use Heptacom\HeptaConnect\Portal\Base\Reception\Contract\ReceiveContextInterface;
@@ -68,6 +69,14 @@ final class ReceiveService implements ReceiveServiceInterface
                 'type' => $type,
                 'portalNodeKey' => $portalNodeKey,
             ]);
+
+            // the entities are marked like in a failed reception, so the jobs that brought them fail
+            $failure = new FailedReceptionAttachable('The portal node has no receiver for the entity type ' . $type, 1795775345);
+
+            /** @var DatasetEntityContract $entity */
+            foreach ($entities as $entity) {
+                $entity->attach($failure);
+            }
 
             return;
         }

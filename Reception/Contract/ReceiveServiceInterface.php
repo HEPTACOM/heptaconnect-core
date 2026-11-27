@@ -11,6 +11,8 @@ interface ReceiveServiceInterface
 {
     /**
      * Receives the given entities in the portal node by the receiver stack of their entity type.
+     * When the portal node has no receiver for the type, the entities are marked with a
+     * `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable`, like after a failed reception.
      */
     public function receive(TypedDatasetEntityCollection $entities, PortalNodeKeyInterface $portalNodeKey): void;
 }
