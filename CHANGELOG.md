@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add exception code `1795654022` in return callable from `\Heptacom\HeptaConnect\Core\Bridge\PortalNode\Configuration\PortalNodeConfigurationHelper::json` when the JSON file can not be read
 - Add log message code `1795722768` in `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler::triggerReception` when reception jobs fail, as another process receives the same entity at the same time
 - Add log message codes `1795721845` and `1795721846` in `\Heptacom\HeptaConnect\Core\Exploration\ExplorationActor::performExploration` when an explored entity is skipped for its direct emission or its publication, as its identity has no external ID
-- Add exception code `1795696405` in `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::getMultiple` when the unreadable values can not be deleted
+- Add log message code `1795696405` in `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::getMultiple` when the unreadable values can not be deleted
 - Add exception codes `1795670234` and `1795670235` in `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getAdapter` and `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getConfig` when the decorated filesystem has no adapter or config
 - Add exception codes `1795670232` and `1795670233` in `\Heptacom\HeptaConnect\Core\Portal\PortalStackServiceContainerBuilder::build` when `setFileReferenceResolver` or `setHttpHandleService` has not been called
 - Add exception code `1795670231` in `\Heptacom\HeptaConnect\Core\Storage\Normalizer\SerializableCompressNormalizer::normalize` when the decorated normalizer does not return a string
