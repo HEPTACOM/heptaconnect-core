@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add exception codes `1795670234` and `1795670235` in `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getAdapter` and `\Heptacom\HeptaConnect\Core\Storage\Filesystem\AbstractFilesystem::getConfig` when the decorated filesystem has no adapter or config
 - Add exception codes `1795670232` and `1795670233` in `\Heptacom\HeptaConnect\Core\Portal\PortalStackServiceContainerBuilder::build` when `setFileReferenceResolver` or `setHttpHandleService` has not been called
 - Add exception code `1795670231` in `\Heptacom\HeptaConnect\Core\Storage\Normalizer\SerializableCompressNormalizer::normalize` when the decorated normalizer does not return a string
-- Add `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable` to mark an entity whose reception failed
+- Add `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable` to mark an entity whose reception failed, with the message and the code of the failure
 
 ### Changed
 
@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::stream_tell` and `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::stream_write` to return `0` when `ftell` or `fwrite` fails, instead of raising an additional warning about their return type
 - Fix `\Heptacom\HeptaConnect\Core\Mapping\Publisher::publishBatch` to publish every `\Heptacom\HeptaConnect\Portal\Base\Mapping\Contract\MappingComponentStructContract`, instead of failing with a `\TypeError` for other implementations than `\Heptacom\HeptaConnect\Portal\Base\Mapping\MappingComponentStruct`
 - Fix `\Heptacom\HeptaConnect\Core\File\Filesystem\RewritePathStreamWrapper::url_stat` to stat a link itself when asked with `STREAM_URL_STAT_LINK`, as `lstat`, `is_link` and `filetype` do, instead of failing with warnings for every path, as `readlink` can not resolve the rewritten URL, so links are reported like on the native filesystem
-- Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to fail the jobs of entities whose reception failed, instead of finishing them. `\Heptacom\HeptaConnect\Core\Reception\ReceptionActor` marks the entities with `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable`: every entity of a reception that threw, and every entity a receiver marked as failed
+- Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to fail the jobs of entities whose reception failed, instead of finishing them. `\Heptacom\HeptaConnect\Core\Reception\ReceptionActor` marks the entities with `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable`: every entity of a reception that threw, including those the receivers yielded before, whose mappings are still saved, and every entity a receiver marked as failed. The jobs of entities with the same message and code fail together
 
 ### Security
 

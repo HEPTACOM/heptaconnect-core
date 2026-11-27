@@ -49,23 +49,21 @@ final class ReceptionActor implements ReceptionActorInterface
             $object->attach($attachable);
         }
 
+        $stackFailure = null;
+
         try {
             foreach ($stack->next($entities, $context) as $receivedEntity) {
                 $context->getPostProcessingBag()->add(new SaveMappingsData($receivedEntity));
             }
         } catch (\Throwable $exception) {
+            $stackFailure = $exception;
+
             $this->logger->critical(LogMessage::RECEIVE_NO_THROW(), [
                 'type' => $entities->getType(),
                 'portalNodeKey' => $context->getPortalNodeKey(),
                 'stack' => $stack,
                 'exception' => $exception,
             ]);
-
-            // the stack stopped somewhere, so none of the entities counts as received
-            /** @var DatasetEntityContract $entity */
-            foreach ($entities as $entity) {
-                $entity->attach(new FailedReceptionAttachable($exception));
-            }
         } finally {
             $context->getEventDispatcher()->dispatch(new PostReceptionEvent($context));
 
@@ -76,9 +74,21 @@ final class ReceptionActor implements ReceptionActorInterface
                 ]);
             }
 
+            // the failures are attached after the post-processing, so it does not walk into them
+            if ($stackFailure instanceof \Throwable) {
+                // a yield does not tell whether the rest of the stack handled an entity, as a decorator yields before the
+                // source runs, so every entity fails its job; the mappings of the yielded ones are saved, so a retry updates them
+                $failure = FailedReceptionAttachable::fromThrowable($stackFailure);
+
+                /** @var DatasetEntityContract $entity */
+                foreach ($entities as $entity) {
+                    $entity->attach($failure);
+                }
+            }
+
             /** @var MarkAsFailedData $markAsFailed */
             foreach ($context->getPostProcessingBag()->of(MarkAsFailedData::class) as $markAsFailed) {
-                $markAsFailed->getEntity()->attach(new FailedReceptionAttachable($markAsFailed->getThrowable()));
+                $markAsFailed->getEntity()->attach(FailedReceptionAttachable::fromThrowable($markAsFailed->getThrowable()));
             }
         }
     }

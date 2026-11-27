@@ -253,7 +253,7 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                             $this->jobFailAction->fail(new JobFailPayload(
                                 $jobKeys,
                                 new \DateTimeImmutable(),
-                                self::getFailMessage($exception)
+                                self::getFailMessage($exception->getMessage(), $exception->getCode())
                             ));
 
                             continue;
@@ -273,7 +273,7 @@ final class ReceptionHandler implements ReceptionHandlerInterface
     }
 
     /**
-     * Fails the jobs whose entity the reception marked as failed, one call per failure, and finishes the others.
+     * Fails the jobs whose entity the reception marked as failed, one call per distinct message and code, and finishes the others.
      *
      * @param array<array{entity: DatasetEntityContract, jobKey: JobKeyInterface}> $jobs
      */
@@ -281,7 +281,7 @@ final class ReceptionHandler implements ReceptionHandlerInterface
     {
         $concludedAt = new \DateTimeImmutable();
         $finishedJobKeys = new JobKeyCollection();
-        /** @var array<int, array{throwable: \Throwable, jobKeys: JobKeyInterface[]}> $failures */
+        /** @var array<array-key, array{message: string, jobKeys: JobKeyInterface[]}> $failures */
         $failures = [];
 
         foreach ($jobs as $job) {
@@ -293,17 +293,13 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                 continue;
             }
 
-            $throwable = $failure->getThrowable();
-            $failures[\spl_object_id($throwable)]['throwable'] = $throwable;
-            $failures[\spl_object_id($throwable)]['jobKeys'][] = $job['jobKey'];
+            $message = self::getFailMessage($failure->getMessage(), $failure->getCode());
+            $failures[$message]['message'] = $message;
+            $failures[$message]['jobKeys'][] = $job['jobKey'];
         }
 
         foreach ($failures as $failure) {
-            $this->jobFailAction->fail(new JobFailPayload(
-                new JobKeyCollection($failure['jobKeys']),
-                $concludedAt,
-                self::getFailMessage($failure['throwable'])
-            ));
+            $this->jobFailAction->fail(new JobFailPayload(new JobKeyCollection($failure['jobKeys']), $concludedAt, $failure['message']));
         }
 
         if (!$finishedJobKeys->isEmpty()) {
@@ -311,8 +307,11 @@ final class ReceptionHandler implements ReceptionHandlerInterface
         }
     }
 
-    private static function getFailMessage(\Throwable $throwable): string
+    /**
+     * @param int|string $code
+     */
+    private static function getFailMessage(string $message, $code): string
     {
-        return $throwable->getMessage() . \PHP_EOL . 'Code: ' . $throwable->getCode();
+        return $message . \PHP_EOL . 'Code: ' . $code;
     }
 }

@@ -8,18 +8,41 @@ use Heptacom\HeptaConnect\Dataset\Base\Contract\AttachableInterface;
 
 /**
  * Marks an entity whose reception failed, so the job that brought the entity fails instead of finishing.
+ * It keeps only the message and the code of the failure, as the entities are walked and kept after the reception.
  */
 final class FailedReceptionAttachable implements AttachableInterface
 {
-    private \Throwable $throwable;
+    private string $message;
 
-    public function __construct(\Throwable $throwable)
+    /**
+     * @var int|string
+     */
+    private $code;
+
+    /**
+     * @param int|string $code
+     */
+    public function __construct(string $message, $code)
     {
-        $this->throwable = $throwable;
+        $this->message = $message;
+        $this->code = $code;
     }
 
-    public function getThrowable(): \Throwable
+    public static function fromThrowable(\Throwable $throwable): self
     {
-        return $this->throwable;
+        return new self($throwable->getMessage(), $throwable->getCode());
+    }
+
+    public function getMessage(): string
+    {
+        return $this->message;
+    }
+
+    /**
+     * @return int|string
+     */
+    public function getCode()
+    {
+        return $this->code;
     }
 }
