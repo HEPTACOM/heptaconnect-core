@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add log message codes `1795776019`, `1795776020` and `1795776021` in `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` for jobs whose handling stopped, e.g. as the storage or the logger failed
 - Add log message codes `1795775833`, `1795775834` and `1795775835` in `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` for jobs that the storage reports as already started and that are run again
 - Add failure code `1795775345` in `\Heptacom\HeptaConnect\Core\Reception\ReceiveService::receive` for the entities whose portal node has no receiver for their type
 - Add `\Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException` with exception code `1795775344` in `\Heptacom\HeptaConnect\Core\Emission\EmitService::emit` for the portal nodes that have no emitter for the entity type
@@ -47,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to log the jobs of a portal node, chunk or group whose start, finish, fail or log throws, and to go on with the next ones, instead of stopping the whole batch; failing jobs are marked as failed before they are logged, so a failing logger can not leave them started
 - Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to fail the jobs whose portal node has no explorer, emitter or receiver for their entity type, instead of finishing them
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client media type as `application/octet-stream`, instead of with an empty `Content-Type` header

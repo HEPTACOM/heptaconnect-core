@@ -189,16 +189,11 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                             if (!$lock->acquire()) {
                                 $lockedJobKeys = new JobKeyCollection(\array_column($entityGroup['jobs'], 'jobKey'));
 
-                                $this->logger->error('Reception job failed, as another process receives the same entity', [
-                                    'code' => 1795722768,
-                                    'jobKeys' => $lockedJobKeys->asArray(),
-                                ]);
-
-                                $this->jobFailAction->fail(new JobFailPayload(
-                                    $lockedJobKeys,
-                                    new \DateTimeImmutable(),
-                                    'Another process receives the same entity at the same time'
-                                ));
+                                try {
+                                    $this->failLockedJobs($lockedJobKeys);
+                                } catch (\Throwable $exception) {
+                                    $this->logUnhandledJobs($lockedJobKeys, $exception);
+                                }
 
                                 continue;
                             }
@@ -225,55 +220,13 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                             continue;
                         }
 
-                        $rawEntityGroups = [];
-                        $jobKeyGroups = [];
-
-                        foreach ($entityGroups as $entityGroup) {
-                            $rawEntityGroups[] = \array_column($entityGroup['jobs'], 'entity');
-                            $jobKeyGroups[] = \array_column($entityGroup['jobs'], 'jobKey');
-                        }
-
-                        /** @var DatasetEntityContract[] $rawEntities */
-                        $rawEntities = \array_merge([], ...$rawEntityGroups);
-                        $jobKeys = new JobKeyCollection(\array_values(\array_merge([], ...$jobKeyGroups)));
-
-                        /** @var array<DatasetEntityContract|object> $allEntities */
-                        $allEntities = $this->objectIterator->iterate($rawEntities);
-                        /* @phpstan-ignore-next-line intended array of objects as collection will filter unwanted values */
-                        $filteredEntityObjects = new DatasetEntityCollection($allEntities);
-                        // TODO inspect memory raise - probably fixed by new storage
-                        $mappedEntities = $this->identityMapAction
-                            ->map(new IdentityMapPayload($sourcePortalNodeKey, $filteredEntityObjects))
-                            ->getMappedDatasetEntityCollection();
-                        $this->identityReflectAction->reflect(new IdentityReflectPayload($targetPortalNodeKey, $mappedEntities));
-
-                        $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
-                            $jobKeys,
-                            new \DateTimeImmutable(),
-                            null
-                        )));
+                        $jobs = \array_merge([], ...\array_column($entityGroups, 'jobs'));
 
                         try {
-                            $this->receiveService->receive(
-                                new TypedDatasetEntityCollection($dataType, $rawEntities),
-                                $targetPortalNodeKey
-                            );
+                            $this->receiveGroup($dataType, $sourcePortalNodeKey, $targetPortalNodeKey, $jobs);
                         } catch (\Throwable $exception) {
-                            $this->logger->error($exception->getMessage(), [
-                                'code' => 1686752889,
-                                'jobKeys' => $jobKeys->asArray(),
-                            ]);
-
-                            $this->jobFailAction->fail(new JobFailPayload(
-                                $jobKeys,
-                                new \DateTimeImmutable(),
-                                self::getFailMessage($exception->getMessage(), $exception->getCode())
-                            ));
-
-                            continue;
+                            $this->logUnhandledJobs(new JobKeyCollection(\array_column($jobs, 'jobKey')), $exception);
                         }
-
-                        $this->concludeJobs(\array_merge([], ...\array_column($entityGroups, 'jobs')));
                     }
                 }
             }
@@ -284,6 +237,76 @@ final class ReceptionHandler implements ReceptionHandlerInterface
                 }
             }
         }
+    }
+
+    /**
+     * Maps, reflects, starts, receives and concludes the jobs of one entity type from one source to one target.
+     *
+     * @param class-string<DatasetEntityContract>                                  $dataType
+     * @param array<array{entity: DatasetEntityContract, jobKey: JobKeyInterface}> $jobs
+     */
+    private function receiveGroup(
+        string $dataType,
+        PortalNodeKeyInterface $sourcePortalNodeKey,
+        PortalNodeKeyInterface $targetPortalNodeKey,
+        array $jobs
+    ): void {
+        /** @var DatasetEntityContract[] $rawEntities */
+        $rawEntities = \array_column($jobs, 'entity');
+        $jobKeys = new JobKeyCollection(\array_column($jobs, 'jobKey'));
+
+        /** @var array<DatasetEntityContract|object> $allEntities */
+        $allEntities = $this->objectIterator->iterate($rawEntities);
+        /* @phpstan-ignore-next-line intended array of objects as collection will filter unwanted values */
+        $filteredEntityObjects = new DatasetEntityCollection($allEntities);
+        // TODO inspect memory raise - probably fixed by new storage
+        $mappedEntities = $this->identityMapAction
+            ->map(new IdentityMapPayload($sourcePortalNodeKey, $filteredEntityObjects))
+            ->getMappedDatasetEntityCollection();
+        $this->identityReflectAction->reflect(new IdentityReflectPayload($targetPortalNodeKey, $mappedEntities));
+
+        $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
+            $jobKeys,
+            new \DateTimeImmutable(),
+            null
+        )));
+
+        try {
+            $this->receiveService->receive(
+                new TypedDatasetEntityCollection($dataType, $rawEntities),
+                $targetPortalNodeKey
+            );
+        } catch (\Throwable $exception) {
+            // failed first, so a failing logger can not leave them started
+            $this->jobFailAction->fail(new JobFailPayload(
+                $jobKeys,
+                new \DateTimeImmutable(),
+                self::getFailMessage($exception->getMessage(), $exception->getCode())
+            ));
+
+            $this->logger->error($exception->getMessage(), [
+                'code' => 1686752889,
+                'jobKeys' => $jobKeys->asArray(),
+            ]);
+
+            return;
+        }
+
+        $this->concludeJobs($jobs);
+    }
+
+    private function failLockedJobs(JobKeyCollection $lockedJobKeys): void
+    {
+        $this->jobFailAction->fail(new JobFailPayload(
+            $lockedJobKeys,
+            new \DateTimeImmutable(),
+            'Another process receives the same entity at the same time'
+        ));
+
+        $this->logger->error('Reception job failed, as another process receives the same entity', [
+            'code' => 1795722768,
+            'jobKeys' => $lockedJobKeys->asArray(),
+        ]);
     }
 
     /**
@@ -345,5 +368,22 @@ final class ReceptionHandler implements ReceptionHandlerInterface
             'code' => 1795775835,
             'jobKeys' => $alreadyStartedJobKeys->asArray(),
         ]);
+    }
+
+    /**
+     * Logs jobs whose handling stopped, e.g. as the storage or the logger failed, so the next jobs of the batch are handled.
+     * They may stay started, as marking them may be what failed.
+     */
+    private function logUnhandledJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
+    {
+        try {
+            $this->logger->error('Handling of the jobs stopped, so they may stay started: ' . $exception->getMessage(), [
+                'code' => 1795776021,
+                'jobKeys' => $jobKeys->asArray(),
+                'exception' => $exception,
+            ]);
+        } catch (\Throwable $loggerException) {
+            // the logger failed as well, and the next jobs of the batch are still to be handled
+        }
     }
 }

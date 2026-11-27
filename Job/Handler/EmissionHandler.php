@@ -8,6 +8,8 @@ use Heptacom\HeptaConnect\Core\Emission\Contract\EmitServiceInterface;
 use Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException;
 use Heptacom\HeptaConnect\Core\Job\Contract\EmissionHandlerInterface;
 use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
+use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
+use Heptacom\HeptaConnect\Portal\Base\Mapping\Contract\MappingComponentStructContract;
 use Heptacom\HeptaConnect\Portal\Base\Mapping\TypedMappingComponentCollection;
 use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Fail\JobFailPayload;
@@ -63,71 +65,88 @@ final class EmissionHandler implements EmissionHandlerInterface
             $processedChunks = \array_chunk($processed[$dataType], 10);
 
             foreach ($emissionChunks as $chunkKey => $emissionChunk) {
-                $jobKeys = new JobKeyCollection($processedChunks[$chunkKey] ?? []);
-
-                $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
-                    $jobKeys,
-                    new \DateTimeImmutable(),
-                    null
-                )));
+                $chunkJobKeys = $processedChunks[$chunkKey] ?? [];
 
                 try {
-                    $this->emitService->emit(new TypedMappingComponentCollection(
-                        $dataType,
-                        $emissionChunk
-                    ));
-                } catch (NoEmitterForPortalNodesException $exception) {
-                    // the other portal nodes emitted, so only the jobs of the portal nodes without emitter fail
-                    $unemittedJobKeys = new JobKeyCollection();
-                    $emittedJobKeys = new JobKeyCollection();
-
-                    foreach ($emissionChunk as $index => $mapping) {
-                        $hasNoEmitter = \array_filter(
-                            $exception->getPortalNodeKeys(),
-                            static fn (PortalNodeKeyInterface $portalNodeKey): bool => $portalNodeKey->equals($mapping->getPortalNodeKey())
-                        ) !== [];
-
-                        if ($hasNoEmitter) {
-                            $unemittedJobKeys->push([$processedChunks[$chunkKey][$index]]);
-                        } else {
-                            $emittedJobKeys->push([$processedChunks[$chunkKey][$index]]);
-                        }
-                    }
-
-                    $this->failJobs($unemittedJobKeys, $exception);
-
-                    if (!$emittedJobKeys->isEmpty()) {
-                        $this->jobFinishAction->finish(new JobFinishPayload($emittedJobKeys, new \DateTimeImmutable(), null));
-                    }
-
-                    continue;
+                    $this->emitChunk($dataType, $emissionChunk, $chunkJobKeys);
                 } catch (\Throwable $exception) {
-                    $this->failJobs($jobKeys, $exception);
-
-                    continue;
+                    $this->logUnhandledJobs(new JobKeyCollection($chunkJobKeys), $exception);
                 }
-
-                $this->jobFinishAction->finish(new JobFinishPayload(
-                    $jobKeys,
-                    new \DateTimeImmutable(),
-                    null
-                ));
             }
         }
     }
 
+    /**
+     * @param class-string<DatasetEntityContract>        $dataType
+     * @param array<int, MappingComponentStructContract> $emissionChunk
+     * @param array<int, JobKeyInterface>                $chunkJobKeys
+     */
+    private function emitChunk(string $dataType, array $emissionChunk, array $chunkJobKeys): void
+    {
+        $jobKeys = new JobKeyCollection($chunkJobKeys);
+
+        $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
+            $jobKeys,
+            new \DateTimeImmutable(),
+            null
+        )));
+
+        try {
+            $this->emitService->emit(new TypedMappingComponentCollection(
+                $dataType,
+                $emissionChunk
+            ));
+        } catch (NoEmitterForPortalNodesException $exception) {
+            // the other portal nodes emitted, so only the jobs of the portal nodes without emitter fail
+            $unemittedJobKeys = new JobKeyCollection();
+            $emittedJobKeys = new JobKeyCollection();
+
+            foreach ($emissionChunk as $index => $mapping) {
+                $hasNoEmitter = \array_filter(
+                    $exception->getPortalNodeKeys(),
+                    static fn (PortalNodeKeyInterface $portalNodeKey): bool => $portalNodeKey->equals($mapping->getPortalNodeKey())
+                ) !== [];
+
+                if ($hasNoEmitter) {
+                    $unemittedJobKeys->push([$chunkJobKeys[$index]]);
+                } else {
+                    $emittedJobKeys->push([$chunkJobKeys[$index]]);
+                }
+            }
+
+            $this->failJobs($unemittedJobKeys, $exception);
+
+            if (!$emittedJobKeys->isEmpty()) {
+                $this->jobFinishAction->finish(new JobFinishPayload($emittedJobKeys, new \DateTimeImmutable(), null));
+            }
+
+            return;
+        } catch (\Throwable $exception) {
+            $this->failJobs($jobKeys, $exception);
+
+            return;
+        }
+
+        $this->jobFinishAction->finish(new JobFinishPayload(
+            $jobKeys,
+            new \DateTimeImmutable(),
+            null
+        ));
+    }
+
     private function failJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
     {
-        $this->logger->error($exception->getMessage(), [
-            'code' => 1686752874,
-            'jobKeys' => $jobKeys->asArray(),
-        ]);
-
+        // failed first, so a failing logger can not leave them started
         $this->jobFailAction->fail(new JobFailPayload(
             $jobKeys,
             new \DateTimeImmutable(),
             $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
         ));
+
+        $this->logger->error($exception->getMessage(), [
+            'code' => 1686752874,
+            'jobKeys' => $jobKeys->asArray(),
+        ]);
     }
 
     /**
@@ -146,5 +165,22 @@ final class EmissionHandler implements EmissionHandlerInterface
             'code' => 1795775834,
             'jobKeys' => $alreadyStartedJobKeys->asArray(),
         ]);
+    }
+
+    /**
+     * Logs jobs whose handling stopped, e.g. as the storage or the logger failed, so the next jobs of the batch are handled.
+     * They may stay started, as marking them may be what failed.
+     */
+    private function logUnhandledJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
+    {
+        try {
+            $this->logger->error('Handling of the jobs stopped, so they may stay started: ' . $exception->getMessage(), [
+                'code' => 1795776020,
+                'jobKeys' => $jobKeys->asArray(),
+                'exception' => $exception,
+            ]);
+        } catch (\Throwable $loggerException) {
+            // the logger failed as well, and the next jobs of the batch are still to be handled
+        }
     }
 }

@@ -8,6 +8,8 @@ use Heptacom\HeptaConnect\Core\Exploration\Contract\ExploreServiceInterface;
 use Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException;
 use Heptacom\HeptaConnect\Core\Job\Contract\ExplorationHandlerInterface;
 use Heptacom\HeptaConnect\Core\Job\JobDataCollection;
+use Heptacom\HeptaConnect\Dataset\Base\Contract\DatasetEntityContract;
+use Heptacom\HeptaConnect\Portal\Base\StorageKey\Contract\PortalNodeKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Fail\JobFailPayload;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Finish\JobFinishPayload;
 use Heptacom\HeptaConnect\Storage\Base\Action\Job\Start\JobStartPayload;
@@ -15,6 +17,7 @@ use Heptacom\HeptaConnect\Storage\Base\Action\Job\Start\JobStartResult;
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobFailActionInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobFinishActionInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\Action\Job\JobStartActionInterface;
+use Heptacom\HeptaConnect\Storage\Base\Contract\JobKeyInterface;
 use Heptacom\HeptaConnect\Storage\Base\Contract\StorageKeyGeneratorContract;
 use Heptacom\HeptaConnect\Storage\Base\JobKeyCollection;
 use Psr\Log\LoggerInterface;
@@ -65,66 +68,79 @@ final class ExplorationHandler implements ExplorationHandlerInterface
         }
 
         foreach ($keys as $key => $portalNodeKey) {
-            $type = $types[$key];
-            $portalNodeJobKeys = new JobKeyCollection($jobKeys[$key]);
-
-            $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
-                $portalNodeJobKeys,
-                new \DateTimeImmutable(),
-                null
-            )));
-
             try {
-                $this->exploreService->explore(
-                    $portalNodeKey,
-                    $type
-                );
-            } catch (NoExplorerForEntityTypesException $exception) {
-                // the other types were explored, so only the jobs of the types without explorer fail
-                $unexploredJobKeys = new JobKeyCollection();
-                $exploredJobKeys = new JobKeyCollection();
-
-                foreach ($type as $index => $entityType) {
-                    if (\in_array($entityType, $exception->getEntityTypes(), true)) {
-                        $unexploredJobKeys->push([$jobKeys[$key][$index]]);
-                    } else {
-                        $exploredJobKeys->push([$jobKeys[$key][$index]]);
-                    }
-                }
-
-                $this->failJobs($unexploredJobKeys, $exception);
-
-                if (!$exploredJobKeys->isEmpty()) {
-                    $this->jobFinishAction->finish(new JobFinishPayload($exploredJobKeys, new \DateTimeImmutable(), null));
-                }
-
-                continue;
+                $this->explorePortalNode($portalNodeKey, $types[$key], $jobKeys[$key]);
             } catch (\Throwable $exception) {
-                $this->failJobs($portalNodeJobKeys, $exception);
+                $this->logUnhandledJobs(new JobKeyCollection($jobKeys[$key]), $exception);
+            }
+        }
+    }
 
-                continue;
+    /**
+     * @param array<int, class-string<DatasetEntityContract>> $type
+     * @param array<int, JobKeyInterface>                     $jobKeys
+     */
+    private function explorePortalNode(PortalNodeKeyInterface $portalNodeKey, array $type, array $jobKeys): void
+    {
+        $portalNodeJobKeys = new JobKeyCollection($jobKeys);
+
+        $this->logAlreadyStartedJobs($this->jobStartAction->start(new JobStartPayload(
+            $portalNodeJobKeys,
+            new \DateTimeImmutable(),
+            null
+        )));
+
+        try {
+            $this->exploreService->explore(
+                $portalNodeKey,
+                $type
+            );
+        } catch (NoExplorerForEntityTypesException $exception) {
+            // the other types were explored, so only the jobs of the types without explorer fail
+            $unexploredJobKeys = new JobKeyCollection();
+            $exploredJobKeys = new JobKeyCollection();
+
+            foreach ($type as $index => $entityType) {
+                if (\in_array($entityType, $exception->getEntityTypes(), true)) {
+                    $unexploredJobKeys->push([$jobKeys[$index]]);
+                } else {
+                    $exploredJobKeys->push([$jobKeys[$index]]);
+                }
             }
 
-            $this->jobFinishAction->finish(new JobFinishPayload(
-                $portalNodeJobKeys,
-                new \DateTimeImmutable(),
-                null
-            ));
+            $this->failJobs($unexploredJobKeys, $exception);
+
+            if (!$exploredJobKeys->isEmpty()) {
+                $this->jobFinishAction->finish(new JobFinishPayload($exploredJobKeys, new \DateTimeImmutable(), null));
+            }
+
+            return;
+        } catch (\Throwable $exception) {
+            $this->failJobs($portalNodeJobKeys, $exception);
+
+            return;
         }
+
+        $this->jobFinishAction->finish(new JobFinishPayload(
+            $portalNodeJobKeys,
+            new \DateTimeImmutable(),
+            null
+        ));
     }
 
     private function failJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
     {
-        $this->logger->error($exception->getMessage(), [
-            'code' => 1686752879,
-            'jobKeys' => $jobKeys->asArray(),
-        ]);
-
+        // failed first, so a failing logger can not leave them started
         $this->jobFailAction->fail(new JobFailPayload(
             $jobKeys,
             new \DateTimeImmutable(),
             $exception->getMessage() . \PHP_EOL . 'Code: ' . $exception->getCode()
         ));
+
+        $this->logger->error($exception->getMessage(), [
+            'code' => 1686752879,
+            'jobKeys' => $jobKeys->asArray(),
+        ]);
     }
 
     /**
@@ -143,5 +159,22 @@ final class ExplorationHandler implements ExplorationHandlerInterface
             'code' => 1795775833,
             'jobKeys' => $alreadyStartedJobKeys->asArray(),
         ]);
+    }
+
+    /**
+     * Logs jobs whose handling stopped, e.g. as the storage or the logger failed, so the next jobs of the batch are handled.
+     * They may stay started, as marking them may be what failed.
+     */
+    private function logUnhandledJobs(JobKeyCollection $jobKeys, \Throwable $exception): void
+    {
+        try {
+            $this->logger->error('Handling of the jobs stopped, so they may stay started: ' . $exception->getMessage(), [
+                'code' => 1795776019,
+                'jobKeys' => $jobKeys->asArray(),
+                'exception' => $exception,
+            ]);
+        } catch (\Throwable $loggerException) {
+            // the logger failed as well, and the next jobs of the batch are still to be handled
+        }
     }
 }
