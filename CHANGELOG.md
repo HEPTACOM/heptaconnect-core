@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add log message codes `1795775833`, `1795775834` and `1795775835` in `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` for jobs that the storage reports as already started and that are run again
 - Add failure code `1795775345` in `\Heptacom\HeptaConnect\Core\Reception\ReceiveService::receive` for the entities whose portal node has no receiver for their type
 - Add `\Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException` with exception code `1795775344` in `\Heptacom\HeptaConnect\Core\Emission\EmitService::emit` for the portal nodes that have no emitter for the entity type
 - Add `\Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException` with exception code `1795775343` in `\Heptacom\HeptaConnect\Core\Exploration\ExploreService::explore` for the given entity types the portal node has no explorer for
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Document the parameter `$format` of the normalizers and denormalizers in `\Heptacom\HeptaConnect\Core\Storage\Normalizer` as nullable, as the interfaces of `symfony/serializer` declare it
+- Document on `\Heptacom\HeptaConnect\Core\Job\Contract\ExplorationHandlerInterface`, `\Heptacom\HeptaConnect\Core\Job\Contract\EmissionHandlerInterface` and `\Heptacom\HeptaConnect\Core\Job\Contract\ReceptionHandlerInterface` that jobs the storage reports as already started are run again, e.g. when their message is delivered again after their process stopped
 - Mark the entities in `\Heptacom\HeptaConnect\Core\Reception\ReceiveService::receive` with `\Heptacom\HeptaConnect\Core\Reception\Support\FailedReceptionAttachable`, when their portal node has no receiver for their type, in addition to the log
 - Report the portal nodes without emitter from `\Heptacom\HeptaConnect\Core\Emission\EmitService::emit` by throwing `\Heptacom\HeptaConnect\Core\Emission\Exception\NoEmitterForPortalNodesException` after the other portal nodes emitted, instead of only logging them
 - Report the given entity types without explorer from `\Heptacom\HeptaConnect\Core\Exploration\ExploreService::explore` by throwing `\Heptacom\HeptaConnect\Core\Exploration\Exception\NoExplorerForEntityTypesException` after the other types are explored, instead of skipping them, so direct callers like an explore command now get an exception
