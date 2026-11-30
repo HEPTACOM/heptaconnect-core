@@ -382,7 +382,7 @@ final class PortalStorage implements PortalStorageInterface
 
     private function logDeletedUnreadableValue(PortalNodeStorageItemContract $item): void
     {
-        $this->logger->warning('Deleted an unreadable value in the portal storage', [
+        $this->logger->warning('Deleted a value from the portal storage, as it can not be read or is null', [
             'code' => 1795775134,
             'portalNodeKey' => $this->portalNodeKey,
             'key' => $item->getStorageKey(),
