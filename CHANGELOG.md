@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::get`, `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::getMultiple`, `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::has` and `\Heptacom\HeptaConnect\Core\Portal\PortalStorage::list` to log the portal node of the storage with the log message code `1631565257`, instead of the portal node key of the stored item, which storages may build from the stored value
 - Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to log the jobs of a portal node, chunk or group whose start, finish, fail or log throws, and to go on with the next ones, instead of stopping the whole batch; failing jobs are marked as failed before they are logged, so a failing logger can not leave them started
 - Fix `\Heptacom\HeptaConnect\Core\Job\Handler\ExplorationHandler`, `\Heptacom\HeptaConnect\Core\Job\Handler\EmissionHandler` and `\Heptacom\HeptaConnect\Core\Job\Handler\ReceptionHandler` to fail the jobs whose portal node has no explorer, emitter or receiver for their entity type, instead of finishing them
 - Fix `\Heptacom\HeptaConnect\Core\Web\Http\Psr7MessageMultiPartFormDataBuilder` to send an uploaded file without client filename with the filename `blob`, instead of failing with a `\TypeError`

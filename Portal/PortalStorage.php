@@ -354,7 +354,7 @@ final class PortalStorage implements PortalStorageInterface
         if (!$denormalizer instanceof DenormalizerInterface) {
             $this->logger->error('Failed retrieving a normalizer for a value from the portal storage', [
                 'code' => 1631565257,
-                'portalNodeKey' => $getResult->getPortalNodeKey(),
+                'portalNodeKey' => $this->portalNodeKey,
                 'key' => $getResult->getStorageKey(),
             ]);
 
